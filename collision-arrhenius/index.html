@@ -1,0 +1,2074 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  >
+
+  <meta
+    name="description"
+    content="Interactive comparison of collision theory, the Arrhenius equation, and the 10 degree Celsius rule."
+  >
+
+  <title>Collision Theory, Arrhenius Equation, and the 10°C Rule</title>
+
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      --background: #eef3f8;
+      --panel: rgba(255, 255, 255, 0.96);
+      --panel-strong: #ffffff;
+      --text: #152033;
+      --muted: #5d697b;
+      --border: rgba(24, 39, 65, 0.15);
+      --accent: #1967d2;
+      --accent-soft: rgba(25, 103, 210, 0.12);
+      --success: #188038;
+      --warning: #c76a00;
+      --danger: #d93025;
+      --canvas: #07101d;
+      --shadow: 0 12px 32px rgba(25, 45, 75, 0.12);
+      --radius: 15px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b111b;
+        --panel: rgba(22, 29, 42, 0.97);
+        --panel-strong: #182130;
+        --text: #edf3ff;
+        --muted: #abb7ca;
+        --border: rgba(230, 239, 255, 0.14);
+        --accent: #79aaff;
+        --accent-soft: rgba(121, 170, 255, 0.14);
+        --success: #7ee2a8;
+        --warning: #ffbf69;
+        --danger: #ff8a80;
+        --canvas: #050a12;
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(
+          circle at 5% 0%,
+          rgba(25, 103, 210, 0.14),
+          transparent 30rem
+        ),
+        radial-gradient(
+          circle at 100% 8%,
+          rgba(0, 160, 135, 0.10),
+          transparent 28rem
+        ),
+        var(--background);
+
+      font:
+        15px/1.5 Inter, system-ui, -apple-system,
+        BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      padding: 0.62rem 0.82rem;
+      color: var(--text);
+      background: var(--panel-strong);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      cursor: pointer;
+      transition:
+        transform 120ms ease,
+        border-color 120ms ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    button.primary {
+      color: white;
+      background: var(--accent);
+      border-color: transparent;
+    }
+
+    button.active {
+      color: white;
+      background: var(--accent);
+      border-color: transparent;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .header {
+      padding: 1.3rem clamp(1rem, 3vw, 2rem) 0.7rem;
+    }
+
+    .header h1 {
+      margin-bottom: 0.3rem;
+      font-size: clamp(1.55rem, 4vw, 2.35rem);
+      line-height: 1.14;
+    }
+
+    .subtitle {
+      max-width: 85ch;
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .layout {
+      width: min(1650px, 100%);
+      margin: auto;
+      padding: 0.8rem clamp(0.75rem, 2vw, 1.4rem) 2rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 350px;
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .main {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    .panel {
+      min-width: 0;
+      overflow: hidden;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      min-height: 52px;
+      padding: 0.8rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-body {
+      padding: 1rem;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0.75rem;
+      display: grid;
+      gap: 1rem;
+    }
+
+    .controls {
+      display: grid;
+      gap: 0.85rem;
+    }
+
+    .control {
+      display: grid;
+      gap: 0.3rem;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+    }
+
+    .metric {
+      padding: 0.7rem;
+      background: var(--panel-strong);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .metric-name {
+      color: var(--muted);
+      font-size: 0.69rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-value {
+      margin-top: 0.12rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .formula {
+      padding: 0.8rem;
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 7px;
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.04rem;
+    }
+
+    .rule-result {
+      display: grid;
+      gap: 0.25rem;
+      padding: 1rem;
+      background: var(--panel-strong);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .rule-result.good {
+      border-color: var(--success);
+    }
+
+    .rule-result.warn {
+      border-color: var(--warning);
+    }
+
+    .rule-result.bad {
+      border-color: var(--danger);
+    }
+
+    .large-result {
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    canvas.plot {
+      display: block;
+      width: 100%;
+      height: 345px;
+      background: var(--canvas);
+    }
+
+    #collisionCanvas {
+      height: 380px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .swatch {
+      width: 18px;
+      height: 4px;
+      border-radius: 999px;
+    }
+
+    .caption {
+      padding: 0.85rem;
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      font-weight: 700;
+    }
+
+    details {
+      padding: 0.7rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    details p {
+      margin: 0.5rem 0 0;
+      color: var(--muted);
+    }
+
+    .quiz-question {
+      margin: 1rem 0;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .quiz-option {
+      display: block;
+      margin: 0.4rem 0;
+    }
+
+    .feedback {
+      min-height: 1.4em;
+      margin-top: 0.4rem;
+      font-weight: 700;
+    }
+
+    .success-text {
+      color: var(--success);
+    }
+
+    .warning-text {
+      color: var(--warning);
+    }
+
+    .danger-text {
+      color: var(--danger);
+    }
+
+    #fatalError {
+      position: fixed;
+      z-index: 1000;
+      left: 1rem;
+      right: 1rem;
+      bottom: 1rem;
+      display: none;
+      padding: 1rem;
+      color: white;
+      background: #5c1010;
+      border: 2px solid #ff7b7b;
+      border-radius: 10px;
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 1120px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 740px) {
+      .main,
+      .sidebar,
+      .metrics,
+      .preset-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .wide {
+        grid-column: auto;
+      }
+
+      canvas.plot {
+        height: 320px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="header">
+    <h1>Collision Theory, Arrhenius Equation, and the 10°C Rule</h1>
+
+    <p class="subtitle">
+      Explore how temperature, activation energy, collision frequency,
+      and molecular orientation control the rate constant.
+    </p>
+  </header>
+
+  <div class="layout">
+    <main class="main">
+      <section class="panel wide">
+        <div class="panel-header">
+          <h2>A. Animated collision model</h2>
+
+          <span id="collisionStatus" class="small">
+            Waiting for a collision
+          </span>
+        </div>
+
+        <canvas
+          id="collisionCanvas"
+          class="plot"
+          aria-label="Animated molecular collision"
+        ></canvas>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>B. Rate constant versus temperature</h2>
+
+          <div class="legend">
+            <span class="legend-item">
+              <span class="swatch" style="background:#63d6ff"></span>
+              Arrhenius
+            </span>
+
+            <span class="legend-item">
+              <span class="swatch" style="background:#ffb347"></span>
+              Collision theory
+            </span>
+          </div>
+        </div>
+
+        <canvas
+          id="rateCanvas"
+          class="plot"
+          aria-label="Rate constant versus temperature"
+        ></canvas>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>C. Arrhenius plot</h2>
+          <span class="small">ln(k) versus 1/T</span>
+        </div>
+
+        <canvas
+          id="arrheniusCanvas"
+          class="plot"
+          aria-label="Arrhenius plot"
+        ></canvas>
+      </section>
+
+      <section class="panel wide">
+        <div class="panel-header">
+          <h2>D. Does the 10°C rule work?</h2>
+          <span class="small">Compare the exact result with “rate doubles”</span>
+        </div>
+
+        <div class="panel-body">
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-name">Starting temperature</div>
+              <div id="startTemperatureMetric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">Temperature after +10°C</div>
+              <div id="endTemperatureMetric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">k(T)</div>
+              <div id="kStartMetric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">k(T + 10)</div>
+              <div id="kEndMetric" class="metric-value">—</div>
+            </div>
+          </div>
+
+          <div
+            id="ruleResult"
+            class="rule-result"
+            style="margin-top:0.8rem"
+          >
+            <div class="metric-name">Exact rate multiplication factor</div>
+            <div id="q10Metric" class="large-result">—</div>
+            <div id="ruleInterpretation" class="small">—</div>
+          </div>
+
+          <div class="formula" style="margin-top:0.8rem">
+            k(T + 10) / k(T)
+            = exp[(E<sub>a</sub>/R)(1/T − 1/(T + 10))]
+          </div>
+        </div>
+      </section>
+
+      <section class="panel wide">
+        <div class="panel-header">
+          <h2>Concepts and self-check</h2>
+          <button id="quizButton">Quiz me</button>
+        </div>
+
+        <div class="panel-body">
+          <div class="caption">
+            A 10°C temperature rise does not always double the rate.
+            The exact factor depends on both activation energy and the
+            starting temperature.
+          </div>
+
+          <details open>
+            <summary>Collision theory</summary>
+            <p>
+              Molecules must collide with sufficient energy and a suitable
+              orientation. A simplified collision-theory expression is
+              k = PZ exp(−Eₐ/RT), where Z is the collision-frequency term
+              and P is the steric factor.
+            </p>
+          </details>
+
+          <details>
+            <summary>Arrhenius equation</summary>
+            <p>
+              The Arrhenius equation is k = A exp(−Eₐ/RT). The
+              pre-exponential factor A collects collision, orientation,
+              entropy, and other effects not contained in the exponential
+              activation term.
+            </p>
+          </details>
+
+          <details>
+            <summary>Why temperature increases the rate</summary>
+            <p>
+              Increasing temperature changes the molecular energy
+              distribution. A larger fraction of collisions can overcome
+              the activation barrier, so the rate constant increases.
+            </p>
+          </details>
+
+          <details>
+            <summary>The 10°C rule</summary>
+            <p>
+              “The rate approximately doubles for each 10°C rise” is an
+              empirical shortcut. It may work over a limited temperature
+              interval for some activation energies, but it is not a
+              fundamental law.
+            </p>
+          </details>
+
+          <details>
+            <summary>Arrhenius plot</summary>
+            <p>
+              For a single Arrhenius process, plotting ln(k) against 1/T
+              produces a line with slope −Eₐ/R and intercept ln(A).
+            </p>
+          </details>
+
+          <div id="quizPanel" hidden></div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Model controls</h2>
+        </div>
+
+        <div class="panel-body controls">
+          <div class="button-row">
+            <button id="playButton" class="primary">▶ Play</button>
+            <button id="pauseButton">Pause</button>
+            <button id="resetButton">Reset</button>
+          </div>
+
+          <label class="control">
+            <span class="control-label">
+              <span>Temperature</span>
+              <output id="temperatureOutput">25°C</output>
+            </span>
+
+            <input
+              id="temperatureSlider"
+              type="range"
+              min="0"
+              max="150"
+              step="1"
+              value="25"
+            >
+          </label>
+
+          <label class="control">
+            <span class="control-label">
+              <span>Activation energy</span>
+              <output id="activationOutput">50 kJ/mol</output>
+            </span>
+
+            <input
+              id="activationSlider"
+              type="range"
+              min="10"
+              max="120"
+              step="1"
+              value="50"
+            >
+          </label>
+
+          <label class="control">
+            <span class="control-label">
+              <span>log₁₀(A / s⁻¹)</span>
+              <output id="aOutput">12.0</output>
+            </span>
+
+            <input
+              id="aSlider"
+              type="range"
+              min="6"
+              max="14"
+              step="0.1"
+              value="12"
+            >
+          </label>
+
+          <label class="control">
+            <span class="control-label">
+              <span>log₁₀(Z / s⁻¹)</span>
+              <output id="zOutput">12.5</output>
+            </span>
+
+            <input
+              id="zSlider"
+              type="range"
+              min="8"
+              max="14"
+              step="0.1"
+              value="12.5"
+            >
+          </label>
+
+          <label class="control">
+            <span class="control-label">
+              <span>Steric factor P</span>
+              <output id="stericOutput">0.30</output>
+            </span>
+
+            <input
+              id="stericSlider"
+              type="range"
+              min="0.01"
+              max="1"
+              step="0.01"
+              value="0.30"
+            >
+          </label>
+
+          <label class="control">
+            <span class="control-label">
+              <span>Animation speed</span>
+              <output id="speedOutput">1.0×</output>
+            </span>
+
+            <input
+              id="speedSlider"
+              type="range"
+              min="0.25"
+              max="3"
+              step="0.25"
+              value="1"
+            >
+          </label>
+
+          <div class="formula">
+            k<sub>Arr</sub> = A exp(−E<sub>a</sub>/RT)
+          </div>
+
+          <div class="formula">
+            k<sub>coll</sub> = PZ exp(−E<sub>a</sub>/RT)
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Presets</h2>
+        </div>
+
+        <div class="panel-body controls">
+          <div class="preset-grid">
+            <button data-preset="low">Low Eₐ</button>
+            <button data-preset="double">Near 2×</button>
+            <button data-preset="high">High Eₐ</button>
+            <button data-preset="orientation">Poor orientation</button>
+          </div>
+
+          <div id="presetExplanation" class="metric">
+            Select a preset to compare different kinetic situations.
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Calculated values</h2>
+        </div>
+
+        <div class="panel-body">
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-name">Temperature</div>
+              <div id="temperatureMetric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">Activation factor</div>
+              <div id="activationFactorMetric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">Arrhenius k</div>
+              <div id="arrheniusKMetric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">Collision-theory k</div>
+              <div id="collisionKMetric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">Arrhenius slope</div>
+              <div id="slopeMetric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">Orientation success</div>
+              <div id="orientationMetric" class="metric-value">—</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <div id="fatalError"></div>
+
+  <script>
+    "use strict";
+
+    /*
+     * ============================================================
+     * 1. MODEL AND CALCULATIONS
+     * ============================================================
+     */
+
+    const R = 8.314462618;
+    const KELVIN_OFFSET = 273.15;
+
+    const state = {
+      running: true,
+      temperatureC: 25,
+      activationKJ: 50,
+      logA: 12,
+      logZ: 12.5,
+      stericFactor: 0.30,
+      speed: 1,
+
+      animationTime: 0,
+      lastTimestamp: performance.now(),
+      collisionOutcome: "approaching",
+      previousCycle: -1
+    };
+
+    const ui = {};
+
+    function cacheElements() {
+      [
+        "collisionCanvas",
+        "rateCanvas",
+        "arrheniusCanvas",
+        "collisionStatus",
+        "playButton",
+        "pauseButton",
+        "resetButton",
+        "temperatureSlider",
+        "activationSlider",
+        "aSlider",
+        "zSlider",
+        "stericSlider",
+        "speedSlider",
+        "temperatureOutput",
+        "activationOutput",
+        "aOutput",
+        "zOutput",
+        "stericOutput",
+        "speedOutput",
+        "startTemperatureMetric",
+        "endTemperatureMetric",
+        "kStartMetric",
+        "kEndMetric",
+        "q10Metric",
+        "ruleResult",
+        "ruleInterpretation",
+        "temperatureMetric",
+        "activationFactorMetric",
+        "arrheniusKMetric",
+        "collisionKMetric",
+        "slopeMetric",
+        "orientationMetric",
+        "presetExplanation",
+        "quizButton",
+        "quizPanel",
+        "fatalError"
+      ].forEach(function (id) {
+        ui[id] = document.getElementById(id);
+      });
+    }
+
+    function clamp(value, minimum, maximum) {
+      return Math.max(minimum, Math.min(maximum, value));
+    }
+
+    function lerp(a, b, amount) {
+      return a + (b - a) * amount;
+    }
+
+    function kelvin(celsius) {
+      return celsius + KELVIN_OFFSET;
+    }
+
+    function activationEnergyJ() {
+      return state.activationKJ * 1000;
+    }
+
+    function activationFactor(temperatureK) {
+      return Math.exp(
+        -activationEnergyJ() / (R * temperatureK)
+      );
+    }
+
+    function arrheniusRate(temperatureK) {
+      const A = Math.pow(10, state.logA);
+
+      return A * Math.exp(
+        -activationEnergyJ() / (R * temperatureK)
+      );
+    }
+
+    function collisionTheoryRate(temperatureK) {
+      const Z = Math.pow(10, state.logZ);
+
+      return (
+        state.stericFactor *
+        Z *
+        Math.exp(
+          -activationEnergyJ() / (R * temperatureK)
+        )
+      );
+    }
+
+    function q10Factor(temperatureK) {
+      return Math.exp(
+        activationEnergyJ() / R *
+        (
+          1 / temperatureK -
+          1 / (temperatureK + 10)
+        )
+      );
+    }
+
+    function scientific(value) {
+      if (!Number.isFinite(value)) {
+        return "—";
+      }
+
+      if (value === 0) {
+        return "0";
+      }
+
+      return value.toExponential(3);
+    }
+
+    /*
+     * ============================================================
+     * 2. CANVAS UTILITIES
+     * ============================================================
+     */
+
+    function resizeCanvas(canvas) {
+      const rectangle = canvas.getBoundingClientRect();
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+
+      const pixelWidth = Math.max(
+        1,
+        Math.floor(rectangle.width * ratio)
+      );
+
+      const pixelHeight = Math.max(
+        1,
+        Math.floor(rectangle.height * ratio)
+      );
+
+      if (
+        canvas.width !== pixelWidth ||
+        canvas.height !== pixelHeight
+      ) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+
+      const context = canvas.getContext("2d");
+
+      context.setTransform(
+        ratio,
+        0,
+        0,
+        ratio,
+        0,
+        0
+      );
+
+      return {
+        context: context,
+        width: rectangle.width,
+        height: rectangle.height
+      };
+    }
+
+    function clearCanvas(context, width, height) {
+      context.fillStyle = "#07101d";
+      context.fillRect(0, 0, width, height);
+    }
+
+    function drawAxes(
+      context,
+      area,
+      width,
+      height,
+      xLabel,
+      yLabel
+    ) {
+      context.save();
+
+      context.strokeStyle = "rgba(255,255,255,0.70)";
+      context.fillStyle = "rgba(255,255,255,0.85)";
+      context.lineWidth = 1;
+      context.font = "12px system-ui";
+
+      context.beginPath();
+      context.moveTo(area.left, area.top);
+      context.lineTo(area.left, area.bottom);
+      context.lineTo(area.right, area.bottom);
+      context.stroke();
+
+      context.textAlign = "center";
+      context.fillText(
+        xLabel,
+        (area.left + area.right) / 2,
+        height - 6
+      );
+
+      context.save();
+      context.translate(
+        15,
+        (area.top + area.bottom) / 2
+      );
+      context.rotate(-Math.PI / 2);
+      context.fillText(yLabel, 0, 0);
+      context.restore();
+
+      context.restore();
+    }
+
+    /*
+     * ============================================================
+     * 3. COLLISION ANIMATION
+     * ============================================================
+     */
+
+    function selectCollisionOutcome() {
+      /*
+       * This animation deliberately cycles through educational outcomes
+       * instead of pretending that a few visible collisions are a
+       * statistically accurate sample of exp(-Ea/RT), which may be tiny.
+       */
+      const cycle = Math.floor(state.animationTime / 4) % 3;
+
+      if (cycle === 0) {
+        state.collisionOutcome = "low-energy";
+      } else if (cycle === 1) {
+        state.collisionOutcome = "wrong-orientation";
+      } else {
+        state.collisionOutcome = "successful";
+      }
+
+      state.previousCycle = cycle;
+    }
+
+    function drawAtom(context, x, y, radius, color, label) {
+      const gradient = context.createRadialGradient(
+        x - radius * 0.3,
+        y - radius * 0.35,
+        radius * 0.1,
+        x,
+        y,
+        radius
+      );
+
+      gradient.addColorStop(0, "#ffffff");
+      gradient.addColorStop(0.25, color);
+      gradient.addColorStop(1, "#244260");
+
+      context.fillStyle = gradient;
+      context.beginPath();
+      context.arc(x, y, radius, 0, 2 * Math.PI);
+      context.fill();
+
+      context.fillStyle = "#07101d";
+      context.font = "bold 14px system-ui";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(label, x, y);
+    }
+
+    function drawBond(context, x1, y1, x2, y2, strength) {
+      context.save();
+      context.strokeStyle =
+        "rgba(110,205,255," +
+        clamp(strength, 0.1, 1) +
+        ")";
+
+      context.lineWidth = 3 + 7 * strength;
+      context.lineCap = "round";
+      context.beginPath();
+      context.moveTo(x1, y1);
+      context.lineTo(x2, y2);
+      context.stroke();
+      context.restore();
+    }
+
+    function drawCollisionAnimation() {
+      const canvasInfo = resizeCanvas(ui.collisionCanvas);
+      const context = canvasInfo.context;
+      const width = canvasInfo.width;
+      const height = canvasInfo.height;
+
+      clearCanvas(context, width, height);
+
+      const cycleTime =
+        (state.animationTime % 4) / 4;
+
+      if (
+        Math.floor(state.animationTime / 4) % 3 !==
+        state.previousCycle
+      ) {
+        selectCollisionOutcome();
+      }
+
+      const centerY = height * 0.48;
+      const centerX = width * 0.55;
+      const radius = 25;
+
+      let incomingX;
+      let productSeparation = 0;
+
+      if (cycleTime < 0.48) {
+        incomingX = lerp(
+          width * 0.12,
+          centerX - 62,
+          cycleTime / 0.48
+        );
+      } else {
+        const progress =
+          (cycleTime - 0.48) / 0.52;
+
+        if (state.collisionOutcome === "successful") {
+          incomingX = centerX - 42;
+          productSeparation = progress * width * 0.30;
+        } else {
+          incomingX = lerp(
+            centerX - 62,
+            width * 0.12,
+            progress
+          );
+        }
+      }
+
+      let incomingY = centerY;
+
+      if (
+        state.collisionOutcome ===
+        "wrong-orientation"
+      ) {
+        incomingY =
+          centerY - 42 + 16 * Math.sin(cycleTime * Math.PI);
+      }
+
+      const atomBX =
+        state.collisionOutcome === "successful" &&
+        cycleTime > 0.48
+          ? centerX - productSeparation * 0.15
+          : centerX;
+
+      const atomCX =
+        state.collisionOutcome === "successful" &&
+        cycleTime > 0.48
+          ? centerX + 62 + productSeparation
+          : centerX + 62;
+
+      if (
+        state.collisionOutcome === "successful" &&
+        cycleTime > 0.48
+      ) {
+        drawBond(
+          context,
+          incomingX,
+          incomingY,
+          atomBX,
+          centerY,
+          0.95
+        );
+
+        drawBond(
+          context,
+          atomBX,
+          centerY,
+          atomCX,
+          centerY,
+          Math.max(0.05, 1 - productSeparation / 130)
+        );
+      } else {
+        drawBond(
+          context,
+          atomBX,
+          centerY,
+          atomCX,
+          centerY,
+          0.95
+        );
+      }
+
+      drawAtom(
+        context,
+        incomingX,
+        incomingY,
+        radius,
+        "#ff8b80",
+        "A"
+      );
+
+      drawAtom(
+        context,
+        atomBX,
+        centerY,
+        radius,
+        "#a7d8ff",
+        "B"
+      );
+
+      drawAtom(
+        context,
+        atomCX,
+        centerY,
+        radius,
+        "#a7d8ff",
+        "C"
+      );
+
+      let title;
+      let explanation;
+      let color;
+
+      if (state.collisionOutcome === "low-energy") {
+        title = "INEFFECTIVE: insufficient collision energy";
+        explanation =
+          "The collision does not overcome the activation barrier.";
+        color = "#ffbf69";
+      } else if (
+        state.collisionOutcome === "wrong-orientation"
+      ) {
+        title = "INEFFECTIVE: unsuitable orientation";
+        explanation =
+          "Sufficient energy alone is not always enough; P accounts for orientation.";
+        color = "#ff8a80";
+      } else {
+        title = "EFFECTIVE COLLISION: products form";
+        explanation =
+          "The collision has suitable energy and orientation.";
+        color = "#7ee2a8";
+      }
+
+      context.fillStyle = color;
+      context.font = "bold 16px system-ui";
+      context.textAlign = "center";
+      context.fillText(title, width / 2, 40);
+
+      context.fillStyle = "rgba(255,255,255,0.82)";
+      context.font = "13px system-ui";
+      context.fillText(
+        explanation,
+        width / 2,
+        height - 38
+      );
+
+      context.fillStyle = "rgba(255,255,255,0.58)";
+      context.font = "11px system-ui";
+      context.fillText(
+        "The three outcomes are cycled for teaching; exact probabilities are shown in the calculations.",
+        width / 2,
+        height - 17
+      );
+
+      ui.collisionStatus.textContent = title;
+    }
+
+    /*
+     * ============================================================
+     * 4. RATE AND ARRHENIUS PLOTS
+     * ============================================================
+     */
+
+    function drawRatePlot() {
+      const canvasInfo = resizeCanvas(ui.rateCanvas);
+      const context = canvasInfo.context;
+      const width = canvasInfo.width;
+      const height = canvasInfo.height;
+
+      clearCanvas(context, width, height);
+
+      const area = {
+        left: 62,
+        right: width - 20,
+        top: 24,
+        bottom: height - 48
+      };
+
+      const minimumC = 0;
+      const maximumC = 160;
+      const values = [];
+
+      for (let c = minimumC; c <= maximumC; c += 2) {
+        values.push({
+          celsius: c,
+          arrhenius: arrheniusRate(kelvin(c)),
+          collision: collisionTheoryRate(kelvin(c))
+        });
+      }
+
+      const logs = [];
+
+      values.forEach(function (point) {
+        logs.push(Math.log10(Math.max(point.arrhenius, 1e-300)));
+        logs.push(Math.log10(Math.max(point.collision, 1e-300)));
+      });
+
+      const logMinimum = Math.floor(Math.min.apply(null, logs));
+      const logMaximum = Math.ceil(Math.max.apply(null, logs));
+
+      function mapPoint(celsius, rate) {
+        const logRate =
+          Math.log10(Math.max(rate, 1e-300));
+
+        return {
+          x:
+            area.left +
+            (celsius - minimumC) /
+            (maximumC - minimumC) *
+            (area.right - area.left),
+
+          y:
+            area.bottom -
+            (logRate - logMinimum) /
+            Math.max(1, logMaximum - logMinimum) *
+            (area.bottom - area.top)
+        };
+      }
+
+      function drawSeries(key, color) {
+        context.strokeStyle = color;
+        context.lineWidth = 3;
+        context.beginPath();
+
+        values.forEach(function (point, index) {
+          const plotted = mapPoint(
+            point.celsius,
+            point[key]
+          );
+
+          if (index === 0) {
+            context.moveTo(plotted.x, plotted.y);
+          } else {
+            context.lineTo(plotted.x, plotted.y);
+          }
+        });
+
+        context.stroke();
+      }
+
+      drawSeries("arrhenius", "#63d6ff");
+      drawSeries("collision", "#ffb347");
+
+      const currentT = state.temperatureC;
+
+      const currentArrhenius = mapPoint(
+        currentT,
+        arrheniusRate(kelvin(currentT))
+      );
+
+      const plusTen = mapPoint(
+        currentT + 10,
+        arrheniusRate(kelvin(currentT + 10))
+      );
+
+      context.fillStyle = "#ffffff";
+      context.beginPath();
+      context.arc(
+        currentArrhenius.x,
+        currentArrhenius.y,
+        5.5,
+        0,
+        2 * Math.PI
+      );
+      context.fill();
+
+      context.fillStyle = "#ff4f81";
+      context.beginPath();
+      context.arc(
+        plusTen.x,
+        plusTen.y,
+        5.5,
+        0,
+        2 * Math.PI
+      );
+      context.fill();
+
+      context.fillStyle = "rgba(255,255,255,0.82)";
+      context.font = "11px system-ui";
+      context.textAlign = "center";
+
+      for (let i = 0; i <= 4; i++) {
+        const fraction = i / 4;
+        const x = lerp(area.left, area.right, fraction);
+        const celsius = lerp(minimumC, maximumC, fraction);
+
+        context.fillText(
+          celsius.toFixed(0),
+          x,
+          area.bottom + 18
+        );
+      }
+
+      context.textAlign = "right";
+
+      for (let i = 0; i <= 4; i++) {
+        const fraction = i / 4;
+        const y = lerp(area.bottom, area.top, fraction);
+        const logValue = lerp(
+          logMinimum,
+          logMaximum,
+          fraction
+        );
+
+        context.fillText(
+          logValue.toFixed(0),
+          area.left - 8,
+          y + 4
+        );
+      }
+
+      drawAxes(
+        context,
+        area,
+        width,
+        height,
+        "Temperature (°C)",
+        "log₁₀(k)"
+      );
+    }
+
+    function drawArrheniusPlot() {
+      const canvasInfo = resizeCanvas(ui.arrheniusCanvas);
+      const context = canvasInfo.context;
+      const width = canvasInfo.width;
+      const height = canvasInfo.height;
+
+      clearCanvas(context, width, height);
+
+      const area = {
+        left: 62,
+        right: width - 20,
+        top: 24,
+        bottom: height - 48
+      };
+
+      const points = [];
+
+      for (let celsius = 0; celsius <= 160; celsius += 4) {
+        const temperatureK = kelvin(celsius);
+
+        points.push({
+          inverseT: 1000 / temperatureK,
+          lnK: Math.log(arrheniusRate(temperatureK))
+        });
+      }
+
+      const xValues = points.map(function (point) {
+        return point.inverseT;
+      });
+
+      const yValues = points.map(function (point) {
+        return point.lnK;
+      });
+
+      const xMinimum = Math.min.apply(null, xValues);
+      const xMaximum = Math.max.apply(null, xValues);
+      const yMinimum = Math.min.apply(null, yValues);
+      const yMaximum = Math.max.apply(null, yValues);
+
+      function mapPoint(inverseT, lnK) {
+        return {
+          x:
+            area.left +
+            (inverseT - xMinimum) /
+            (xMaximum - xMinimum) *
+            (area.right - area.left),
+
+          y:
+            area.bottom -
+            (lnK - yMinimum) /
+            Math.max(1e-12, yMaximum - yMinimum) *
+            (area.bottom - area.top)
+        };
+      }
+
+      context.strokeStyle = "#63d6ff";
+      context.lineWidth = 3;
+      context.beginPath();
+
+      points.forEach(function (point, index) {
+        const plotted = mapPoint(
+          point.inverseT,
+          point.lnK
+        );
+
+        if (index === 0) {
+          context.moveTo(plotted.x, plotted.y);
+        } else {
+          context.lineTo(plotted.x, plotted.y);
+        }
+      });
+
+      context.stroke();
+
+      const currentK = arrheniusRate(
+        kelvin(state.temperatureC)
+      );
+
+      const current = mapPoint(
+        1000 / kelvin(state.temperatureC),
+        Math.log(currentK)
+      );
+
+      context.fillStyle = "#ff4f81";
+      context.strokeStyle = "white";
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.arc(
+        current.x,
+        current.y,
+        6,
+        0,
+        2 * Math.PI
+      );
+      context.fill();
+      context.stroke();
+
+      context.fillStyle = "rgba(255,255,255,0.82)";
+      context.font = "11px system-ui";
+      context.textAlign = "center";
+
+      for (let i = 0; i <= 4; i++) {
+        const fraction = i / 4;
+        const x = lerp(area.left, area.right, fraction);
+
+        context.fillText(
+          lerp(xMinimum, xMaximum, fraction).toFixed(2),
+          x,
+          area.bottom + 18
+        );
+      }
+
+      context.textAlign = "right";
+
+      for (let i = 0; i <= 4; i++) {
+        const fraction = i / 4;
+        const y = lerp(area.bottom, area.top, fraction);
+
+        context.fillText(
+          lerp(yMinimum, yMaximum, fraction).toFixed(1),
+          area.left - 8,
+          y + 4
+        );
+      }
+
+      drawAxes(
+        context,
+        area,
+        width,
+        height,
+        "1000/T (K⁻¹)",
+        "ln(k)"
+      );
+
+      context.fillStyle = "#ffcc66";
+      context.font = "bold 12px system-ui";
+      context.textAlign = "left";
+
+      context.fillText(
+        "Slope = −Eₐ/R = " +
+        (-activationEnergyJ() / R).toFixed(0) +
+        " K",
+        area.left + 12,
+        area.top + 18
+      );
+    }
+
+    /*
+     * ============================================================
+     * 5. INTERFACE AND PRESETS
+     * ============================================================
+     */
+
+    const PRESETS = {
+      low: {
+        temperature: 25,
+        activation: 25,
+        logA: 12,
+        logZ: 12.5,
+        steric: 0.5,
+        explanation:
+          "Low activation energy produces a relatively weak temperature dependence, so +10°C may increase the rate by much less than twofold."
+      },
+
+      double: {
+        temperature: 25,
+        activation: 52,
+        logA: 12,
+        logZ: 12.5,
+        steric: 0.32,
+        explanation:
+          "Near room temperature, an activation energy near 50–55 kJ/mol often gives a Q₁₀ close to 2."
+      },
+
+      high: {
+        temperature: 25,
+        activation: 100,
+        logA: 13,
+        logZ: 13,
+        steric: 0.5,
+        explanation:
+          "High activation energy makes the rate much more sensitive to temperature, so +10°C can increase the rate by substantially more than twofold."
+      },
+
+      orientation: {
+        temperature: 25,
+        activation: 50,
+        logA: 12,
+        logZ: 13,
+        steric: 0.02,
+        explanation:
+          "A small steric factor means that only a small fraction of energetically adequate collisions have a productive orientation."
+      }
+    };
+
+    function readControls() {
+      state.temperatureC =
+        Number(ui.temperatureSlider.value);
+
+      state.activationKJ =
+        Number(ui.activationSlider.value);
+
+      state.logA =
+        Number(ui.aSlider.value);
+
+      state.logZ =
+        Number(ui.zSlider.value);
+
+      state.stericFactor =
+        Number(ui.stericSlider.value);
+
+      state.speed =
+        Number(ui.speedSlider.value);
+    }
+
+    function updateOutputs() {
+      readControls();
+
+      ui.temperatureOutput.textContent =
+        state.temperatureC.toFixed(0) + "°C";
+
+      ui.activationOutput.textContent =
+        state.activationKJ.toFixed(0) + " kJ/mol";
+
+      ui.aOutput.textContent =
+        state.logA.toFixed(1);
+
+      ui.zOutput.textContent =
+        state.logZ.toFixed(1);
+
+      ui.stericOutput.textContent =
+        state.stericFactor.toFixed(2);
+
+      ui.speedOutput.textContent =
+        state.speed.toFixed(2) + "×";
+
+      updateMetrics();
+    }
+
+    function updateMetrics() {
+      const temperatureK = kelvin(state.temperatureC);
+      const temperaturePlusTenK = temperatureK + 10;
+
+      const factor = activationFactor(temperatureK);
+      const kStart = arrheniusRate(temperatureK);
+      const kEnd = arrheniusRate(temperaturePlusTenK);
+      const collisionK = collisionTheoryRate(temperatureK);
+      const q10 = q10Factor(temperatureK);
+
+      ui.temperatureMetric.textContent =
+        temperatureK.toFixed(2) + " K";
+
+      ui.activationFactorMetric.textContent =
+        scientific(factor);
+
+      ui.arrheniusKMetric.textContent =
+        scientific(kStart) + " s⁻¹";
+
+      ui.collisionKMetric.textContent =
+        scientific(collisionK) + " s⁻¹";
+
+      ui.slopeMetric.textContent =
+        (-activationEnergyJ() / R).toFixed(0) + " K";
+
+      ui.orientationMetric.textContent =
+        (100 * state.stericFactor).toFixed(1) + "%";
+
+      ui.startTemperatureMetric.textContent =
+        state.temperatureC.toFixed(0) +
+        "°C = " +
+        temperatureK.toFixed(2) +
+        " K";
+
+      ui.endTemperatureMetric.textContent =
+        (state.temperatureC + 10).toFixed(0) +
+        "°C = " +
+        temperaturePlusTenK.toFixed(2) +
+        " K";
+
+      ui.kStartMetric.textContent =
+        scientific(kStart) + " s⁻¹";
+
+      ui.kEndMetric.textContent =
+        scientific(kEnd) + " s⁻¹";
+
+      ui.q10Metric.textContent =
+        q10.toFixed(3) + "×";
+
+      const differenceFromTwo =
+        Math.abs(q10 - 2) / 2;
+
+      ui.ruleResult.className = "rule-result";
+
+      if (differenceFromTwo <= 0.10) {
+        ui.ruleResult.classList.add("good");
+
+        ui.ruleInterpretation.textContent =
+          "The 10°C doubling rule is a reasonable approximation here " +
+          "(within 10% of 2×).";
+      } else if (differenceFromTwo <= 0.30) {
+        ui.ruleResult.classList.add("warn");
+
+        ui.ruleInterpretation.textContent =
+          "The doubling rule is only a rough approximation under these conditions.";
+      } else {
+        ui.ruleResult.classList.add("bad");
+
+        ui.ruleInterpretation.textContent =
+          "The doubling rule is poor here. Use the Arrhenius equation instead.";
+      }
+    }
+
+    function applyPreset(name) {
+      const preset = PRESETS[name];
+
+      ui.temperatureSlider.value = preset.temperature;
+      ui.activationSlider.value = preset.activation;
+      ui.aSlider.value = preset.logA;
+      ui.zSlider.value = preset.logZ;
+      ui.stericSlider.value = preset.steric;
+
+      ui.presetExplanation.textContent =
+        preset.explanation;
+
+      updateOutputs();
+    }
+
+    function installInterface() {
+      [
+        ui.temperatureSlider,
+        ui.activationSlider,
+        ui.aSlider,
+        ui.zSlider,
+        ui.stericSlider,
+        ui.speedSlider
+      ].forEach(function (input) {
+        input.addEventListener("input", updateOutputs);
+      });
+
+      ui.playButton.addEventListener(
+        "click",
+        function () {
+          state.running = true;
+        }
+      );
+
+      ui.pauseButton.addEventListener(
+        "click",
+        function () {
+          state.running = false;
+        }
+      );
+
+      ui.resetButton.addEventListener(
+        "click",
+        function () {
+          ui.temperatureSlider.value = 25;
+          ui.activationSlider.value = 50;
+          ui.aSlider.value = 12;
+          ui.zSlider.value = 12.5;
+          ui.stericSlider.value = 0.30;
+          ui.speedSlider.value = 1;
+
+          state.animationTime = 0;
+          state.previousCycle = -1;
+          state.running = true;
+
+          ui.presetExplanation.textContent =
+            "Select a preset to compare different kinetic situations.";
+
+          updateOutputs();
+        }
+      );
+
+      document
+        .querySelectorAll("[data-preset]")
+        .forEach(function (button) {
+          button.addEventListener(
+            "click",
+            function () {
+              applyPreset(
+                button.getAttribute("data-preset")
+              );
+            }
+          );
+        });
+
+      ui.quizButton.addEventListener(
+        "click",
+        toggleQuiz
+      );
+    }
+
+    /*
+     * ============================================================
+     * 6. QUIZ
+     * ============================================================
+     */
+
+    const QUESTIONS = [
+      {
+        question:
+          "Why does increasing temperature usually increase the rate constant?",
+        options: [
+          "The activation energy becomes zero",
+          "A larger fraction of collisions can overcome the activation barrier",
+          "All molecules acquire exactly the same energy",
+          "The steric factor must become one"
+        ],
+        answer: 1,
+        explanation:
+          "Temperature changes the energy distribution, increasing the fraction able to overcome the barrier."
+      },
+
+      {
+        question:
+          "What does the steric factor P represent?",
+        options: [
+          "The fraction of collisions with a suitable orientation",
+          "The absolute temperature",
+          "The activation energy",
+          "The product concentration"
+        ],
+        answer: 0,
+        explanation:
+          "P accounts for geometrical and orientation requirements for productive collisions."
+      },
+
+      {
+        question:
+          "Is the 10°C doubling rule a fundamental kinetic law?",
+        options: [
+          "Yes, for every chemical reaction",
+          "Yes, but only above 100°C",
+          "No, it is an approximate empirical rule",
+          "No, because temperature never affects rate"
+        ],
+        answer: 2,
+        explanation:
+          "The exact Q₁₀ depends on activation energy and starting temperature."
+      },
+
+      {
+        question:
+          "What is the slope of an Arrhenius plot of ln(k) against 1/T?",
+        options: [
+          "A",
+          "Eₐ/R",
+          "−Eₐ/R",
+          "ln(Eₐ)"
+        ],
+        answer: 2,
+        explanation:
+          "Taking the logarithm gives ln(k) = ln(A) − (Eₐ/R)(1/T)."
+      }
+    ];
+
+    function toggleQuiz() {
+      if (!ui.quizPanel.hidden) {
+        ui.quizPanel.hidden = true;
+        ui.quizButton.textContent = "Quiz me";
+        return;
+      }
+
+      ui.quizPanel.hidden = false;
+      ui.quizButton.textContent = "Hide quiz";
+
+      ui.quizPanel.innerHTML =
+        "<h3>Check your understanding</h3>" +
+        QUESTIONS.map(function (item, questionIndex) {
+          return (
+            '<div class="quiz-question" data-question="' +
+            questionIndex +
+            '">' +
+            "<p><strong>" +
+            (questionIndex + 1) +
+            ". " +
+            item.question +
+            "</strong></p>" +
+
+            item.options.map(function (option, optionIndex) {
+              return (
+                '<label class="quiz-option">' +
+                '<input type="radio" name="question-' +
+                questionIndex +
+                '" value="' +
+                optionIndex +
+                '"> ' +
+                option +
+                "</label>"
+              );
+            }).join("") +
+
+            '<div class="feedback"></div>' +
+            "</div>"
+          );
+        }).join("") +
+
+        '<button id="checkQuizButton" class="primary">' +
+        "Check answers" +
+        "</button>" +
+
+        '<p id="quizScore" class="feedback"></p>';
+
+      document
+        .getElementById("checkQuizButton")
+        .addEventListener("click", checkQuiz);
+    }
+
+    function checkQuiz() {
+      let score = 0;
+
+      QUESTIONS.forEach(function (item, questionIndex) {
+        const wrapper = ui.quizPanel.querySelector(
+          '[data-question="' + questionIndex + '"]'
+        );
+
+        const selected = wrapper.querySelector(
+          'input[name="question-' +
+          questionIndex +
+          '"]:checked'
+        );
+
+        const feedback =
+          wrapper.querySelector(".feedback");
+
+        if (!selected) {
+          feedback.textContent = "Choose an answer.";
+          feedback.className = "feedback warning-text";
+          return;
+        }
+
+        if (Number(selected.value) === item.answer) {
+          score += 1;
+          feedback.textContent =
+            "Correct. " + item.explanation;
+
+          feedback.className =
+            "feedback success-text";
+        } else {
+          feedback.textContent =
+            "Not quite. " + item.explanation;
+
+          feedback.className =
+            "feedback danger-text";
+        }
+      });
+
+      document.getElementById("quizScore").textContent =
+        "Score: " + score + "/" + QUESTIONS.length;
+    }
+
+    /*
+     * ============================================================
+     * 7. ANIMATION AND STARTUP
+     * ============================================================
+     */
+
+    function safeRender(name, callback) {
+      try {
+        callback();
+      } catch (error) {
+        console.error(
+          "Rendering error in " + name + ":",
+          error
+        );
+      }
+    }
+
+    function animationLoop(timestamp) {
+      const deltaSeconds = Math.min(
+        0.05,
+        (timestamp - state.lastTimestamp) / 1000
+      );
+
+      state.lastTimestamp = timestamp;
+
+      if (state.running) {
+        state.animationTime +=
+          deltaSeconds * state.speed;
+      }
+
+      safeRender(
+        "collision animation",
+        drawCollisionAnimation
+      );
+
+      safeRender(
+        "rate plot",
+        drawRatePlot
+      );
+
+      safeRender(
+        "Arrhenius plot",
+        drawArrheniusPlot
+      );
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    function showFatalError(error) {
+      console.error(error);
+
+      if (!ui.fatalError) {
+        return;
+      }
+
+      ui.fatalError.style.display = "block";
+
+      ui.fatalError.textContent =
+        "Application error:\n" +
+        (
+          error && error.stack
+            ? error.stack
+            : String(error)
+        );
+    }
+
+    window.addEventListener(
+      "error",
+      function (event) {
+        showFatalError(
+          event.error || event.message
+        );
+      }
+    );
+
+    window.addEventListener(
+      "unhandledrejection",
+      function (event) {
+        showFatalError(event.reason);
+      }
+    );
+
+    function initializeApplication() {
+      cacheElements();
+      updateOutputs();
+      installInterface();
+      selectCollisionOutcome();
+      requestAnimationFrame(animationLoop);
+    }
+
+    window.addEventListener(
+      "DOMContentLoaded",
+      function () {
+        try {
+          initializeApplication();
+        } catch (error) {
+          showFatalError(error);
+        }
+      }
+    );
+  </script>
+</body>
+</html>
