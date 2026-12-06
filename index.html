@@ -1,0 +1,3167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  >
+
+  <title>H + H₂ Potential Energy Surface Explorer</title>
+
+  <!-- Pinned Three.js version using the global THREE API. -->
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  ></script>
+
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #eef3f8;
+      --panel: rgba(255, 255, 255, 0.95);
+      --text: #142033;
+      --muted: #5b687b;
+      --border: rgba(20, 40, 70, 0.15);
+      --accent: #1769d2;
+      --success: #188038;
+      --warning: #d67b00;
+      --danger: #d93025;
+      --canvas: #070c14;
+      --shadow: 0 10px 28px rgba(25, 45, 75, 0.12);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c111b;
+        --panel: rgba(22, 29, 42, 0.96);
+        --text: #edf3ff;
+        --muted: #aab5c7;
+        --border: rgba(230, 239, 255, 0.14);
+        --accent: #79aaff;
+        --success: #7ee2a8;
+        --warning: #ffbf69;
+        --danger: #ff8a80;
+        --canvas: #060a10;
+        --shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(
+          circle at 5% 0%,
+          rgba(25, 103, 210, 0.14),
+          transparent 30rem
+        ),
+        var(--bg);
+      font: 15px/1.5 Inter, system-ui, sans-serif;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      padding: 0.6rem 0.8rem;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      color: white;
+      background: var(--accent);
+      border-color: transparent;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .header {
+      padding: 1.2rem 1.4rem 0.7rem;
+    }
+
+    .header h1 {
+      margin-bottom: 0.25rem;
+      font-size: clamp(1.5rem, 4vw, 2.25rem);
+      line-height: 1.15;
+    }
+
+    .subtitle,
+    .small {
+      color: var(--muted);
+    }
+
+    .subtitle {
+      max-width: 80ch;
+      margin: 0;
+    }
+
+    .small {
+      font-size: 0.8rem;
+    }
+
+    .layout {
+      width: min(1650px, 100%);
+      margin: auto;
+      padding: 0.8rem 1rem 2rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .main {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    .panel {
+      min-width: 0;
+      overflow: hidden;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      min-height: 52px;
+      padding: 0.8rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.7rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-body {
+      padding: 1rem;
+    }
+
+    #threeContainer {
+      position: relative;
+      height: clamp(400px, 55vw, 620px);
+      overflow: hidden;
+      background: var(--canvas);
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #threeContainer:active {
+      cursor: grabbing;
+    }
+
+    canvas.plot {
+      display: block;
+      width: 100%;
+      height: 390px;
+      background: var(--canvas);
+    }
+
+    #moleculeCanvas {
+      height: 245px;
+    }
+
+    #profileCanvas,
+    #morseCanvas {
+      height: 285px;
+    }
+
+    .overlay {
+      position: absolute;
+      left: 0.7rem;
+      bottom: 0.7rem;
+      z-index: 4;
+      padding: 0.35rem 0.55rem;
+      color: white;
+      background: rgba(0, 0, 0, 0.65);
+      border-radius: 8px;
+      pointer-events: none;
+      font-size: 0.78rem;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0.7rem;
+      display: grid;
+      gap: 1rem;
+    }
+
+    .controls {
+      display: grid;
+      gap: 0.8rem;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .control {
+      display: grid;
+      gap: 0.3rem;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .toggles,
+    .presets,
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.83rem;
+    }
+
+    .box,
+    .metric {
+      padding: 0.65rem;
+      background: rgba(127, 127, 127, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .status {
+      font-size: 1.05rem;
+      font-weight: 750;
+    }
+
+    .reactive {
+      color: var(--success);
+    }
+
+    .nonreactive {
+      color: var(--warning);
+    }
+
+    .metric-name {
+      color: var(--muted);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-value {
+      margin-top: 0.15rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .good {
+      color: var(--success);
+    }
+
+    .warn {
+      color: var(--warning);
+    }
+
+    .bad {
+      color: var(--danger);
+    }
+
+    .caption {
+      margin-bottom: 0.8rem;
+      padding: 0.8rem;
+      font-weight: 700;
+      border-left: 4px solid var(--accent);
+      background: rgba(127, 127, 127, 0.07);
+    }
+
+    details {
+      padding: 0.65rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    details p {
+      margin: 0.5rem 0 0;
+      color: var(--muted);
+    }
+
+    .tooltip {
+      position: fixed;
+      z-index: 100;
+      display: none;
+      padding: 0.5rem 0.65rem;
+      color: white;
+      background: rgba(0, 0, 0, 0.92);
+      border-radius: 8px;
+      pointer-events: none;
+      font-size: 0.8rem;
+    }
+
+    #fatalError {
+      position: fixed;
+      z-index: 1000;
+      left: 1rem;
+      right: 1rem;
+      bottom: 1rem;
+      display: none;
+      padding: 0.9rem;
+      color: white;
+      background: #5c1010;
+      border: 2px solid #ff7b7b;
+      border-radius: 10px;
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 1100px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .main,
+      .sidebar,
+      .toggles,
+      .presets,
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .wide {
+        grid-column: auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="header">
+    <h1>H + H₂ Potential Energy Surface Explorer</h1>
+
+    <p class="subtitle">
+      Interactive LEPS model for the collinear exchange reaction
+      H<sub>A</sub> + H<sub>B</sub>–H<sub>C</sub>
+      → H<sub>A</sub>–H<sub>B</sub> + H<sub>C</sub>.
+    </p>
+  </header>
+
+  <div class="layout">
+    <main class="main">
+      <section class="panel wide">
+        <div class="panel-header">
+          <h2>A. Three-dimensional PES</h2>
+          <span class="small">Drag to rotate · wheel to zoom</span>
+        </div>
+
+        <div id="threeContainer">
+          <div class="overlay">
+            Red sphere = current nuclear geometry
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>B. Contour map</h2>
+          <span class="small">Shift-click to launch</span>
+        </div>
+
+        <canvas id="contourCanvas" class="plot"></canvas>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>C. Molecular animation</h2>
+          <span id="molecularState" class="small">Reactant channel</span>
+        </div>
+
+        <canvas id="moleculeCanvas" class="plot"></canvas>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>D. Reaction-coordinate profile</h2>
+          <span id="barrierLabel" class="small"></span>
+        </div>
+
+        <canvas id="profileCanvas" class="plot"></canvas>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>E. H₂ Morse potential</h2>
+          <span class="small">Valley cross-section</span>
+        </div>
+
+        <canvas id="morseCanvas" class="plot"></canvas>
+      </section>
+
+      <section class="panel wide">
+        <div class="panel-header">
+          <h2>Transition State Theory</h2>
+          <button id="quizButton">Quiz me</button>
+        </div>
+
+        <div class="panel-body">
+          <div class="caption">
+            The transition state is the highest point on the
+            lowest-energy path.
+          </div>
+
+          <details open>
+            <summary>PES and Born–Oppenheimer approximation</summary>
+            <p>
+              A PES maps nuclear geometry to electronic energy. Under the
+              Born–Oppenheimer approximation, electrons adjust rapidly
+              while the nuclei move on this surface.
+            </p>
+          </details>
+
+          <details>
+            <summary>Reaction coordinate and MEP</summary>
+            <p>
+              The reaction coordinate measures progress from reactants to
+              products. The minimum energy path is the lowest-energy route
+              connecting both valleys through the barrier region.
+            </p>
+          </details>
+
+          <details>
+            <summary>First-order saddle point</summary>
+            <p>
+              A first-order saddle has one negative Hessian eigenvalue and
+              one positive eigenvalue in this two-coordinate model.
+            </p>
+          </details>
+
+          <details>
+            <summary>Transition state and activated complex</summary>
+            <p>
+              The transition state is the dividing geometry at the saddle.
+              Activated complex refers more broadly to configurations near
+              this unstable region.
+            </p>
+          </details>
+
+          <div id="quizPanel" hidden></div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Controls</h2>
+        </div>
+
+        <div class="panel-body controls">
+          <div class="buttons">
+            <button id="playButton" class="primary">▶ Play</button>
+            <button id="pauseButton">Pause</button>
+            <button id="resetButton">Reset</button>
+          </div>
+
+          <label class="control">
+            <span class="control-label">
+              <span>Animation speed</span>
+              <output id="speedOutput">1.00×</output>
+            </span>
+
+            <input
+              id="speedSlider"
+              type="range"
+              min="0.25"
+              max="4"
+              step="0.25"
+              value="1"
+            >
+          </label>
+
+          <label class="control">
+            <span class="control-label">
+              <span>Incoming translation</span>
+              <output id="translationOutput">0.55 eV</output>
+            </span>
+
+            <input
+              id="translationSlider"
+              type="range"
+              min="0.05"
+              max="1.5"
+              step="0.01"
+              value="0.55"
+            >
+          </label>
+
+          <label class="control">
+            <span class="control-label">
+              <span>H₂ vibrational level</span>
+              <output id="vibrationOutput">v = 0</output>
+            </span>
+
+            <input
+              id="vibrationSlider"
+              type="range"
+              min="0"
+              max="4"
+              step="1"
+              value="0"
+            >
+          </label>
+
+          <div class="toggles">
+            <label class="toggle">
+              <input id="mepToggle" type="checkbox" checked>
+              Show MEP
+            </label>
+
+            <label class="toggle">
+              <input id="saddleToggle" type="checkbox" checked>
+              Show saddle
+            </label>
+
+            <label class="toggle">
+              <input id="contourToggle" type="checkbox" checked>
+              Contours
+            </label>
+
+            <label class="toggle">
+              <input id="trailToggle" type="checkbox" checked>
+              Trail
+            </label>
+          </div>
+
+          <button id="findTsButton">Find transition state</button>
+
+          <p class="small">
+            Move over the contour plot to inspect its energy. Hold
+            <strong>Shift</strong> and click to launch a trajectory.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Trajectory presets</h2>
+        </div>
+
+        <div class="panel-body controls">
+          <div class="presets">
+            <button data-preset="direct">A · Direct</button>
+            <button data-preset="hot">B · Hot product</button>
+            <button data-preset="reflected">C · Reflected</button>
+            <button data-preset="rattling">D · Rattling</button>
+          </div>
+
+          <div id="presetExplanation" class="box small">
+            Select a preset to compare translation and vibration.
+          </div>
+
+          <div class="box">
+            <div id="reactionStatus" class="status">READY</div>
+
+            <div id="partitionStatus" class="small">
+              No product energy partition yet.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Diagnostics</h2>
+        </div>
+
+        <div class="panel-body">
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-name">Sato parameter</div>
+              <div id="satoMetric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">Barrier</div>
+              <div id="barrierMetric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">TS geometry</div>
+              <div id="geometryMetric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">Gradient norm</div>
+              <div id="gradientMetric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">Hessian λ₁</div>
+              <div id="eigen1Metric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">Hessian λ₂</div>
+              <div id="eigen2Metric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">Total energy</div>
+              <div id="totalEnergyMetric" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-name">Energy drift</div>
+              <div id="driftMetric" class="metric-value">—</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <div id="tooltip" class="tooltip"></div>
+  <div id="fatalError"></div>
+
+  <script>
+    "use strict";
+
+    /* ============================================================
+       Configuration
+       ============================================================ */
+
+    const CONFIG = {
+      De: 4.746,
+      beta: 1.942,
+      re: 0.7414,
+
+      xMin: 0.5,
+      xMax: 4.0,
+      yMin: 0.5,
+      yMax: 4.0,
+
+      targetBarrier: 0.40,
+      targetSaddleR: 0.925,
+
+      hydrogenMass: 1.00784,
+      vibrationQuantum: 0.516,
+
+      gridSize: 48,
+      dt: 0.012,
+      trailLength: 300,
+      energyDisplayMax: 5.0,
+      verticalScale: 0.48
+    };
+
+    const UNIT = {
+      acceleration: 0.00964853322,
+      kinetic: 103.6426965
+    };
+
+    const state = {
+      sato: 0.17,
+      saddle: null,
+      mep: [],
+      profile: [],
+      surfaceGrid: [],
+
+      q: { x: 3.5, y: CONFIG.re },
+      v: { x: 0, y: 0 },
+
+      running: false,
+      elapsed: 0,
+      accumulator: 0,
+      lastTime: performance.now(),
+      speed: 1,
+
+      initialEnergy: 0,
+      currentEnergy: 0,
+      energyDrift: 0,
+
+      trajectory: [],
+      classified: false,
+
+      showMep: true,
+      showSaddle: true,
+      showContours: true,
+      showTrail: true,
+
+      tsSearchPath: [],
+      tsSearchProgress: 0,
+      tsSearchRunning: false,
+
+      contourCache: null,
+      three: {}
+    };
+
+    const ui = {};
+
+    function cacheElements() {
+      [
+        "threeContainer",
+        "contourCanvas",
+        "moleculeCanvas",
+        "profileCanvas",
+        "morseCanvas",
+        "tooltip",
+        "playButton",
+        "pauseButton",
+        "resetButton",
+        "findTsButton",
+        "speedSlider",
+        "translationSlider",
+        "vibrationSlider",
+        "speedOutput",
+        "translationOutput",
+        "vibrationOutput",
+        "mepToggle",
+        "saddleToggle",
+        "contourToggle",
+        "trailToggle",
+        "molecularState",
+        "barrierLabel",
+        "presetExplanation",
+        "reactionStatus",
+        "partitionStatus",
+        "satoMetric",
+        "barrierMetric",
+        "geometryMetric",
+        "gradientMetric",
+        "eigen1Metric",
+        "eigen2Metric",
+        "totalEnergyMetric",
+        "driftMetric",
+        "quizButton",
+        "quizPanel",
+        "fatalError"
+      ].forEach(function (id) {
+        ui[id] = document.getElementById(id);
+      });
+    }
+
+    function clamp(value, minimum, maximum) {
+      return Math.max(minimum, Math.min(maximum, value));
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function distance(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    /* ============================================================
+       1. LEPS potential, gradient and Hessian
+       ============================================================ */
+
+    function morsePotential(r) {
+      const exponential = Math.exp(
+        -CONFIG.beta * (r - CONFIG.re)
+      );
+
+      return CONFIG.De * (
+        exponential * exponential -
+        2 * exponential
+      );
+    }
+
+    function antiMorsePotential(r) {
+      const exponential = Math.exp(
+        -CONFIG.beta * (r - CONFIG.re)
+      );
+
+      return 0.5 * CONFIG.De * (
+        exponential * exponential +
+        2 * exponential
+      );
+    }
+
+    function pairTerms(r, sato) {
+      const singlet = morsePotential(r);
+      const repulsive = antiMorsePotential(r);
+
+      return {
+        q: 0.5 * (
+          singlet / (1 + sato) +
+          repulsive / (1 - sato)
+        ),
+
+        j: 0.5 * (
+          singlet / (1 + sato) -
+          repulsive / (1 - sato)
+        )
+      };
+    }
+
+    function rawPotential(x, y, sato) {
+      const ab = pairTerms(x, sato);
+      const bc = pairTerms(y, sato);
+      const ac = pairTerms(x + y, sato);
+
+      const exchangeSquared = 0.5 * (
+        (ab.j - bc.j) * (ab.j - bc.j) +
+        (bc.j - ac.j) * (bc.j - ac.j) +
+        (ac.j - ab.j) * (ac.j - ab.j)
+      );
+
+      return (
+        ab.q +
+        bc.q +
+        ac.q -
+        Math.sqrt(Math.max(exchangeSquared, 1e-16))
+      );
+    }
+
+    function referenceEnergy(sato) {
+      return rawPotential(8, CONFIG.re, sato);
+    }
+
+    function potential(x, y, sato) {
+      const selectedSato =
+        typeof sato === "number" ? sato : state.sato;
+
+      return (
+        rawPotential(x, y, selectedSato) -
+        referenceEnergy(selectedSato)
+      );
+    }
+
+    function gradient(x, y) {
+      const h = 0.0002;
+
+      return {
+        x:
+          (potential(x + h, y) - potential(x - h, y)) /
+          (2 * h),
+
+        y:
+          (potential(x, y + h) - potential(x, y - h)) /
+          (2 * h)
+      };
+    }
+
+    function hessian(x, y) {
+      const h = 0.002;
+      const center = potential(x, y);
+
+      const xx =
+        (
+          potential(x + h, y) -
+          2 * center +
+          potential(x - h, y)
+        ) / (h * h);
+
+      const yy =
+        (
+          potential(x, y + h) -
+          2 * center +
+          potential(x, y - h)
+        ) / (h * h);
+
+      const xy =
+        (
+          potential(x + h, y + h) -
+          potential(x + h, y - h) -
+          potential(x - h, y + h) +
+          potential(x - h, y - h)
+        ) / (4 * h * h);
+
+      return [
+        [xx, xy],
+        [xy, yy]
+      ];
+    }
+
+    function eigenvalues2x2(matrix) {
+      const a = matrix[0][0];
+      const b = matrix[0][1];
+      const d = matrix[1][1];
+
+      const trace = a + d;
+      const root = Math.sqrt(
+        (a - d) * (a - d) + 4 * b * b
+      );
+
+      return [
+        0.5 * (trace - root),
+        0.5 * (trace + root)
+      ];
+    }
+
+    function findSatoAndSaddle() {
+      let best = {
+        score: Infinity,
+        sato: 0.17,
+        r: CONFIG.targetSaddleR,
+        energy: 0
+      };
+
+      for (let si = 0; si <= 220; si++) {
+        const sato = -0.10 + si * (0.50 / 220);
+
+        for (let ri = 0; ri <= 180; ri++) {
+          const r = 0.74 + ri * (0.55 / 180);
+          const h = 0.0005;
+
+          const derivative =
+            (
+              potential(r + h, r + h, sato) -
+              potential(r - h, r - h, sato)
+            ) / (2 * h);
+
+          const energy = potential(r, r, sato);
+
+          const score =
+            Math.abs(energy - CONFIG.targetBarrier) +
+            0.35 * Math.abs(r - CONFIG.targetSaddleR) +
+            0.01 * Math.abs(derivative);
+
+          if (score < best.score) {
+            best = {
+              score: score,
+              sato: sato,
+              r: r,
+              energy: energy
+            };
+          }
+        }
+      }
+
+      state.sato = best.sato;
+
+      let r = best.r;
+
+      for (let iteration = 0; iteration < 30; iteration++) {
+        const h = 0.001;
+        const fPlus = potential(r + h, r + h);
+        const f = potential(r, r);
+        const fMinus = potential(r - h, r - h);
+
+        const first = (fPlus - fMinus) / (2 * h);
+        const second = (fPlus - 2 * f + fMinus) / (h * h);
+
+        if (Math.abs(second) < 1e-10) {
+          break;
+        }
+
+        const step = clamp(-first / second, -0.04, 0.04);
+        r = clamp(r + step, 0.72, 1.35);
+
+        if (Math.abs(step) < 1e-8) {
+          break;
+        }
+      }
+
+      const g = gradient(r, r);
+      const H = hessian(r, r);
+      const eigenvalues = eigenvalues2x2(H);
+
+      state.saddle = {
+        x: r,
+        y: r,
+        energy: potential(r, r),
+        gradientNorm: Math.hypot(g.x, g.y),
+        eigenvalues: eigenvalues
+      };
+    }
+
+    /* ============================================================
+       2. Numerical minimum-energy path
+       ============================================================ */
+
+    function computeMEP() {
+      const path = [];
+      const points = 180;
+
+      for (let i = 0; i < points; i++) {
+        const u = lerp(3.0, -3.0, i / (points - 1));
+
+        let minimum = {
+          energy: Infinity,
+          x: 0,
+          y: 0
+        };
+
+        for (let j = 0; j <= 180; j++) {
+          const sum = lerp(
+            Math.abs(u) + 1.0,
+            5.0,
+            j / 180
+          );
+
+          const x = 0.5 * (sum + u);
+          const y = 0.5 * (sum - u);
+
+          if (
+            x < CONFIG.xMin ||
+            x > CONFIG.xMax ||
+            y < CONFIG.yMin ||
+            y > CONFIG.yMax
+          ) {
+            continue;
+          }
+
+          const energy = potential(x, y);
+
+          if (energy < minimum.energy) {
+            minimum = {
+              x: x,
+              y: y,
+              energy: energy
+            };
+          }
+        }
+
+        path.push(minimum);
+      }
+
+      let arc = 0;
+
+      state.mep = path;
+      state.profile = path.map(function (point, index) {
+        if (index > 0) {
+          arc += distance(point, path[index - 1]);
+        }
+
+        return {
+          x: point.x,
+          y: point.y,
+          energy: point.energy,
+          s: arc
+        };
+      });
+    }
+
+    function nearestMEPIndex(point) {
+      let bestIndex = 0;
+      let bestDistance = Infinity;
+
+      state.mep.forEach(function (candidate, index) {
+        const currentDistance = distance(point, candidate);
+
+        if (currentDistance < bestDistance) {
+          bestDistance = currentDistance;
+          bestIndex = index;
+        }
+      });
+
+      return bestIndex;
+    }
+
+    /* ============================================================
+       3. Classical velocity-Verlet dynamics
+       ============================================================ */
+
+    function acceleration(q) {
+      const g = gradient(q.x, q.y);
+      const m = CONFIG.hydrogenMass;
+
+      return {
+        x:
+          -(2 * g.x - g.y) /
+          m *
+          UNIT.acceleration,
+
+        y:
+          -(-g.x + 2 * g.y) /
+          m *
+          UNIT.acceleration
+      };
+    }
+
+    function kineticEnergy(v) {
+      const m = CONFIG.hydrogenMass;
+
+      return (
+        0.5 *
+        (m / 3) *
+        (
+          2 * v.x * v.x +
+          2 * v.x * v.y +
+          2 * v.y * v.y
+        ) *
+        UNIT.kinetic
+      );
+    }
+
+    function totalEnergy(q, v) {
+      return potential(q.x, q.y) + kineticEnergy(v);
+    }
+
+    function initialVelocity(
+      translationEnergy,
+      vibrationEnergy,
+      vibrationSign
+    ) {
+      const m = CONFIG.hydrogenMass;
+      const muTranslation = 2 * m / 3;
+      const muVibration = m / 2;
+
+      const rDot =
+        vibrationSign *
+        Math.sqrt(
+          Math.max(
+            0,
+            2 * vibrationEnergy /
+            (muVibration * UNIT.kinetic)
+          )
+        );
+
+      const RDot =
+        -Math.sqrt(
+          2 * translationEnergy /
+          (muTranslation * UNIT.kinetic)
+        );
+
+      return {
+        x: RDot - 0.5 * rDot,
+        y: rDot
+      };
+    }
+
+    function initializeTrajectory(options) {
+      const settings = options || {};
+
+      const translation =
+        settings.translation !== undefined
+          ? settings.translation
+          : Number(ui.translationSlider.value);
+
+      const level =
+        settings.level !== undefined
+          ? settings.level
+          : Number(ui.vibrationSlider.value);
+
+      state.q = {
+        x: settings.x !== undefined ? settings.x : 3.5,
+        y: settings.y !== undefined ? settings.y : CONFIG.re
+      };
+
+      state.v = initialVelocity(
+        translation,
+        level * CONFIG.vibrationQuantum,
+        settings.sign !== undefined ? settings.sign : 1
+      );
+
+      state.elapsed = 0;
+      state.accumulator = 0;
+      state.classified = false;
+
+      state.trajectory = [{
+        x: state.q.x,
+        y: state.q.y,
+        energy: potential(state.q.x, state.q.y)
+      }];
+
+      state.initialEnergy = totalEnergy(state.q, state.v);
+      state.currentEnergy = state.initialEnergy;
+      state.energyDrift = 0;
+
+      ui.reactionStatus.textContent = "READY";
+      ui.reactionStatus.className = "status";
+
+      ui.partitionStatus.textContent =
+        "Trajectory has not reached an asymptotic channel.";
+    }
+
+    function integrateOneStep() {
+      const dt = CONFIG.dt;
+      const a0 = acceleration(state.q);
+
+      state.q.x +=
+        state.v.x * dt +
+        0.5 * a0.x * dt * dt;
+
+      state.q.y +=
+        state.v.y * dt +
+        0.5 * a0.y * dt * dt;
+
+      if (state.q.x < 0.47) {
+        state.q.x = 0.47;
+        state.v.x = Math.abs(state.v.x);
+      }
+
+      if (state.q.y < 0.47) {
+        state.q.y = 0.47;
+        state.v.y = Math.abs(state.v.y);
+      }
+
+      const a1 = acceleration(state.q);
+
+      state.v.x += 0.5 * (a0.x + a1.x) * dt;
+      state.v.y += 0.5 * (a0.y + a1.y) * dt;
+
+      state.elapsed += dt;
+      state.currentEnergy = totalEnergy(state.q, state.v);
+
+      state.energyDrift =
+        state.currentEnergy - state.initialEnergy;
+
+      const last =
+        state.trajectory[state.trajectory.length - 1];
+
+      if (!last || distance(last, state.q) > 0.008) {
+        state.trajectory.push({
+          x: state.q.x,
+          y: state.q.y,
+          energy: potential(state.q.x, state.q.y)
+        });
+
+        if (
+          state.trajectory.length >
+          CONFIG.trailLength
+        ) {
+          state.trajectory.shift();
+        }
+      }
+
+      classifyTrajectory();
+    }
+
+    function classifyTrajectory() {
+      if (state.classified) {
+        return;
+      }
+
+      if (state.q.y > 3.45 && state.q.x < 1.4) {
+        state.classified = true;
+        state.running = false;
+
+        ui.reactionStatus.textContent = "REACTIVE";
+        ui.reactionStatus.className = "status reactive";
+
+        ui.partitionStatus.textContent =
+          "The system entered the H₂ + H product valley.";
+      } else if (
+        state.q.x > 3.8 &&
+        state.q.y < 1.5 &&
+        state.elapsed > 6
+      ) {
+        state.classified = true;
+        state.running = false;
+
+        ui.reactionStatus.textContent = "NON-REACTIVE";
+        ui.reactionStatus.className =
+          "status nonreactive";
+
+        ui.partitionStatus.textContent =
+          "The incoming H atom was reflected into the reactant channel.";
+      }
+    }
+
+    /* ============================================================
+       4. Canvas rendering
+       ============================================================ */
+
+    const COLOR_STOPS = [
+      [0.00, [68, 1, 84]],
+      [0.20, [65, 68, 135]],
+      [0.40, [42, 120, 142]],
+      [0.60, [34, 168, 132]],
+      [0.80, [122, 209, 81]],
+      [1.00, [253, 231, 37]]
+    ];
+
+    function viridis(value) {
+      const t = clamp(value, 0, 1);
+
+      for (let i = 0; i < COLOR_STOPS.length - 1; i++) {
+        const first = COLOR_STOPS[i];
+        const second = COLOR_STOPS[i + 1];
+
+        if (t >= first[0] && t <= second[0]) {
+          const local =
+            (t - first[0]) /
+            (second[0] - first[0]);
+
+          return [
+            Math.round(
+              lerp(first[1][0], second[1][0], local)
+            ),
+            Math.round(
+              lerp(first[1][1], second[1][1], local)
+            ),
+            Math.round(
+              lerp(first[1][2], second[1][2], local)
+            )
+          ];
+        }
+      }
+
+      return [253, 231, 37];
+    }
+
+    function resizeCanvas(canvas) {
+      const rectangle = canvas.getBoundingClientRect();
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+
+      const width = Math.max(
+        1,
+        Math.floor(rectangle.width * ratio)
+      );
+
+      const height = Math.max(
+        1,
+        Math.floor(rectangle.height * ratio)
+      );
+
+      if (
+        canvas.width !== width ||
+        canvas.height !== height
+      ) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+
+      const context = canvas.getContext("2d");
+
+      context.setTransform(
+        ratio,
+        0,
+        0,
+        ratio,
+        0,
+        0
+      );
+
+      return {
+        context: context,
+        width: rectangle.width,
+        height: rectangle.height
+      };
+    }
+
+    function plotArea(width, height) {
+      return {
+        left: 55,
+        right: width - 62,
+        top: 22,
+        bottom: height - 46
+      };
+    }
+
+    function physicalToCanvas(point, area) {
+      return {
+        x:
+          area.left +
+          (point.x - CONFIG.xMin) /
+          (CONFIG.xMax - CONFIG.xMin) *
+          (area.right - area.left),
+
+        y:
+          area.bottom -
+          (point.y - CONFIG.yMin) /
+          (CONFIG.yMax - CONFIG.yMin) *
+          (area.bottom - area.top)
+      };
+    }
+
+    function canvasToPhysical(x, y, area) {
+      return {
+        x:
+          CONFIG.xMin +
+          (x - area.left) /
+          (area.right - area.left) *
+          (CONFIG.xMax - CONFIG.xMin),
+
+        y:
+          CONFIG.yMin +
+          (area.bottom - y) /
+          (area.bottom - area.top) *
+          (CONFIG.yMax - CONFIG.yMin)
+      };
+    }
+
+    function drawCross(context, point, size, color) {
+      context.save();
+      context.strokeStyle = color;
+      context.lineWidth = 3;
+      context.beginPath();
+      context.moveTo(point.x - size, point.y - size);
+      context.lineTo(point.x + size, point.y + size);
+      context.moveTo(point.x - size, point.y + size);
+      context.lineTo(point.x + size, point.y - size);
+      context.stroke();
+      context.restore();
+    }
+
+    function drawAxes(
+      context,
+      area,
+      width,
+      height,
+      xLabel,
+      yLabel
+    ) {
+      context.save();
+
+      context.strokeStyle = "rgba(255,255,255,0.7)";
+      context.fillStyle = "rgba(255,255,255,0.85)";
+      context.font = "12px system-ui";
+      context.lineWidth = 1;
+
+      context.beginPath();
+      context.moveTo(area.left, area.top);
+      context.lineTo(area.left, area.bottom);
+      context.lineTo(area.right, area.bottom);
+      context.stroke();
+
+      for (let i = 0; i <= 5; i++) {
+        const t = i / 5;
+
+        const x =
+          area.left +
+          t * (area.right - area.left);
+
+        const y =
+          area.bottom -
+          t * (area.bottom - area.top);
+
+        context.textAlign = "center";
+        context.fillText(
+          lerp(CONFIG.xMin, CONFIG.xMax, t).toFixed(1),
+          x,
+          area.bottom + 17
+        );
+
+        context.textAlign = "right";
+        context.fillText(
+          lerp(CONFIG.yMin, CONFIG.yMax, t).toFixed(1),
+          area.left - 7,
+          y + 4
+        );
+      }
+
+      context.textAlign = "center";
+      context.fillText(
+        xLabel,
+        (area.left + area.right) / 2,
+        height - 5
+      );
+
+      context.save();
+      context.translate(
+        15,
+        (area.top + area.bottom) / 2
+      );
+      context.rotate(-Math.PI / 2);
+      context.fillText(yLabel, 0, 0);
+      context.restore();
+
+      context.restore();
+    }
+
+    function drawColorBar(context, width, area) {
+      const x = area.right + 17;
+      const barWidth = 12;
+
+      const gradient = context.createLinearGradient(
+        0,
+        area.bottom,
+        0,
+        area.top
+      );
+
+      /*
+       * Fixed valid CSS colors prevent the previous malformed
+       * rgb(...) addColorStop error.
+       */
+      const colors = [
+        "#440154",
+        "#414487",
+        "#2a788e",
+        "#22a884",
+        "#7ad151",
+        "#fde725"
+      ];
+
+      colors.forEach(function (color, index) {
+        gradient.addColorStop(
+          index / (colors.length - 1),
+          color
+        );
+      });
+
+      context.fillStyle = gradient;
+
+      context.fillRect(
+        x,
+        area.top,
+        barWidth,
+        area.bottom - area.top
+      );
+
+      context.strokeStyle = "white";
+
+      context.strokeRect(
+        x,
+        area.top,
+        barWidth,
+        area.bottom - area.top
+      );
+
+      context.fillStyle = "white";
+      context.font = "11px system-ui";
+      context.textAlign = "left";
+
+      context.fillText(
+        CONFIG.energyDisplayMax.toFixed(1),
+        x + 16,
+        area.top + 5
+      );
+
+      context.fillText(
+        "0.0",
+        x + 16,
+        area.bottom
+      );
+    }
+
+    function drawContourMap() {
+      const canvasInfo = resizeCanvas(ui.contourCanvas);
+      const context = canvasInfo.context;
+      const width = canvasInfo.width;
+      const height = canvasInfo.height;
+      const area = plotArea(width, height);
+
+      context.fillStyle = "#070c14";
+      context.fillRect(0, 0, width, height);
+
+      const nx = 105;
+      const ny = 105;
+      const cellWidth =
+        (area.right - area.left) / nx;
+      const cellHeight =
+        (area.bottom - area.top) / ny;
+
+      for (let j = 0; j < ny; j++) {
+        for (let i = 0; i < nx; i++) {
+          const x = lerp(
+            CONFIG.xMin,
+            CONFIG.xMax,
+            (i + 0.5) / nx
+          );
+
+          const y = lerp(
+            CONFIG.yMax,
+            CONFIG.yMin,
+            (j + 0.5) / ny
+          );
+
+          const energy = potential(x, y);
+          const color = viridis(
+            energy / CONFIG.energyDisplayMax
+          );
+
+          context.fillStyle =
+            "rgb(" +
+            color[0] + "," +
+            color[1] + "," +
+            color[2] + ")";
+
+          context.fillRect(
+            area.left + i * cellWidth,
+            area.top + j * cellHeight,
+            cellWidth + 1,
+            cellHeight + 1
+          );
+        }
+      }
+
+      if (state.showContours) {
+        const levels = [
+          0.2, 0.4, 0.8, 1.5, 2.5, 4.0
+        ];
+
+        context.save();
+        context.strokeStyle =
+          "rgba(255,255,255,0.25)";
+        context.lineWidth = 1;
+
+        levels.forEach(function (level) {
+          for (let j = 0; j < 45; j++) {
+            for (let i = 0; i < 45; i++) {
+              const x = lerp(
+                CONFIG.xMin,
+                CONFIG.xMax,
+                i / 44
+              );
+
+              const y = lerp(
+                CONFIG.yMin,
+                CONFIG.yMax,
+                j / 44
+              );
+
+              const energy = potential(x, y);
+
+              if (Math.abs(energy - level) < 0.055) {
+                const point = physicalToCanvas(
+                  { x: x, y: y },
+                  area
+                );
+
+                context.fillStyle =
+                  "rgba(255,255,255,0.24)";
+
+                context.fillRect(
+                  point.x,
+                  point.y,
+                  2,
+                  2
+                );
+              }
+            }
+          }
+        });
+
+        context.restore();
+      }
+
+      if (state.showMep) {
+        context.save();
+        context.strokeStyle = "#ff3b30";
+        context.lineWidth = 2.5;
+        context.setLineDash([8, 6]);
+        context.beginPath();
+
+        state.mep.forEach(function (point, index) {
+          const plotted =
+            physicalToCanvas(point, area);
+
+          if (index === 0) {
+            context.moveTo(plotted.x, plotted.y);
+          } else {
+            context.lineTo(plotted.x, plotted.y);
+          }
+        });
+
+        context.stroke();
+        context.restore();
+      }
+
+      if (
+        state.showTrail &&
+        state.trajectory.length > 1
+      ) {
+        context.save();
+        context.strokeStyle = "white";
+        context.lineWidth = 2;
+        context.beginPath();
+
+        state.trajectory.forEach(function (point, index) {
+          const plotted =
+            physicalToCanvas(point, area);
+
+          if (index === 0) {
+            context.moveTo(plotted.x, plotted.y);
+          } else {
+            context.lineTo(plotted.x, plotted.y);
+          }
+        });
+
+        context.stroke();
+        context.restore();
+      }
+
+      if (state.showSaddle) {
+        const saddlePoint =
+          physicalToCanvas(state.saddle, area);
+
+        drawCross(
+          context,
+          saddlePoint,
+          8,
+          "white"
+        );
+
+        context.fillStyle = "white";
+        context.font = "bold 12px system-ui";
+
+        context.fillText(
+          "Transition State ‡",
+          saddlePoint.x + 12,
+          saddlePoint.y - 12
+        );
+      }
+
+      const current =
+        physicalToCanvas(state.q, area);
+
+      context.fillStyle = "#ff2f2f";
+      context.strokeStyle = "white";
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.arc(
+        current.x,
+        current.y,
+        5.5,
+        0,
+        2 * Math.PI
+      );
+      context.fill();
+      context.stroke();
+
+      context.fillStyle = "white";
+      context.font = "bold 12px system-ui";
+
+      const reactantLabel = physicalToCanvas(
+        { x: 2.7, y: CONFIG.re },
+        area
+      );
+
+      const productLabel = physicalToCanvas(
+        { x: CONFIG.re, y: 2.8 },
+        area
+      );
+
+      context.fillText(
+        "Reactant valley",
+        reactantLabel.x,
+        reactantLabel.y - 10
+      );
+
+      context.fillText(
+        "Product valley",
+        productLabel.x + 8,
+        productLabel.y
+      );
+
+      drawAxes(
+        context,
+        area,
+        width,
+        height,
+        "r_AB (Å)",
+        "r_BC (Å)"
+      );
+
+      drawColorBar(context, width, area);
+    }
+
+    function drawMolecule() {
+      const canvasInfo = resizeCanvas(ui.moleculeCanvas);
+      const context = canvasInfo.context;
+      const width = canvasInfo.width;
+      const height = canvasInfo.height;
+
+      context.fillStyle = "#070c14";
+      context.fillRect(0, 0, width, height);
+
+      const total = state.q.x + state.q.y;
+      const scale = Math.min(
+        100,
+        (width - 90) / Math.max(total, 1.5)
+      );
+
+      const center = width / 2;
+      const centerOfMass =
+        (-state.q.x + 0 + state.q.y) / 3;
+
+      const positions = [
+        center + (-state.q.x - centerOfMass) * scale,
+        center + (0 - centerOfMass) * scale,
+        center + (state.q.y - centerOfMass) * scale
+      ];
+
+      const y = height * 0.50;
+
+      function bondOrder(r) {
+        return Math.exp(
+          -1.8 * Math.max(0, r - CONFIG.re)
+        );
+      }
+
+      function drawBond(x1, x2, order) {
+        context.strokeStyle =
+          "rgba(100,190,255," +
+          (0.15 + 0.85 * order) + ")";
+
+        context.lineWidth = 2 + 9 * order;
+        context.lineCap = "round";
+        context.beginPath();
+        context.moveTo(x1, y);
+        context.lineTo(x2, y);
+        context.stroke();
+      }
+
+      drawBond(
+        positions[0],
+        positions[1],
+        bondOrder(state.q.x)
+      );
+
+      drawBond(
+        positions[1],
+        positions[2],
+        bondOrder(state.q.y)
+      );
+
+      positions.forEach(function (x, index) {
+        context.fillStyle = "#dcedff";
+        context.strokeStyle = "#6c98cc";
+        context.lineWidth = 3;
+        context.beginPath();
+        context.arc(x, y, 21, 0, 2 * Math.PI);
+        context.fill();
+        context.stroke();
+
+        context.fillStyle = "#10243b";
+        context.font = "bold 14px system-ui";
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+
+        context.fillText(
+          ["H_A", "H_B", "H_C"][index],
+          x,
+          y
+        );
+      });
+
+      context.fillStyle = "white";
+      context.font = "13px system-ui";
+      context.textAlign = "center";
+
+      context.fillText(
+        "r_AB = " + state.q.x.toFixed(3) + " Å",
+        (positions[0] + positions[1]) / 2,
+        y + 55
+      );
+
+      context.fillText(
+        "r_BC = " + state.q.y.toFixed(3) + " Å",
+        (positions[1] + positions[2]) / 2,
+        y + 55
+      );
+
+      if (distance(state.q, state.saddle) < 0.14) {
+        ui.molecularState.textContent =
+          "[H···H···H]‡ transition-state region";
+      } else if (state.q.x > state.q.y) {
+        ui.molecularState.textContent =
+          "Reactant channel";
+      } else {
+        ui.molecularState.textContent =
+          "Product channel";
+      }
+    }
+
+    function drawProfile() {
+      const canvasInfo = resizeCanvas(ui.profileCanvas);
+      const context = canvasInfo.context;
+      const width = canvasInfo.width;
+      const height = canvasInfo.height;
+
+      context.fillStyle = "#070c14";
+      context.fillRect(0, 0, width, height);
+
+      const area = {
+        left: 55,
+        right: width - 20,
+        top: 22,
+        bottom: height - 43
+      };
+
+      const maximumS =
+        state.profile[state.profile.length - 1].s;
+
+      const minimumEnergy = -0.1;
+      const maximumEnergy = Math.max(
+        0.9,
+        state.saddle.energy + 0.3
+      );
+
+      function mapPoint(point) {
+        return {
+          x:
+            area.left +
+            point.s / maximumS *
+            (area.right - area.left),
+
+          y:
+            area.bottom -
+            (point.energy - minimumEnergy) /
+            (maximumEnergy - minimumEnergy) *
+            (area.bottom - area.top)
+        };
+      }
+
+      context.strokeStyle = "#ff5f57";
+      context.lineWidth = 3;
+      context.beginPath();
+
+      state.profile.forEach(function (point, index) {
+        const plotted = mapPoint(point);
+
+        if (index === 0) {
+          context.moveTo(plotted.x, plotted.y);
+        } else {
+          context.lineTo(plotted.x, plotted.y);
+        }
+      });
+
+      context.stroke();
+
+      const saddleIndex =
+        nearestMEPIndex(state.saddle);
+
+      const saddlePoint =
+        mapPoint(state.profile[saddleIndex]);
+
+      drawCross(
+        context,
+        saddlePoint,
+        7,
+        "white"
+      );
+
+      const currentIndex =
+        nearestMEPIndex(state.q);
+
+      const current =
+        mapPoint(state.profile[currentIndex]);
+
+      context.fillStyle = "#ff2f2f";
+      context.strokeStyle = "white";
+      context.beginPath();
+      context.arc(
+        current.x,
+        current.y,
+        6,
+        0,
+        2 * Math.PI
+      );
+      context.fill();
+      context.stroke();
+
+      context.fillStyle = "#ffcc55";
+      context.font = "bold 12px system-ui";
+
+      context.fillText(
+        "Eₐ ≈ " +
+        state.saddle.energy.toFixed(3) +
+        " eV",
+        saddlePoint.x + 12,
+        saddlePoint.y - 12
+      );
+
+      context.strokeStyle = "white";
+      context.beginPath();
+      context.moveTo(area.left, area.bottom);
+      context.lineTo(area.right, area.bottom);
+      context.moveTo(area.left, area.bottom);
+      context.lineTo(area.left, area.top);
+      context.stroke();
+
+      context.fillStyle = "white";
+      context.textAlign = "center";
+      context.fillText(
+        "Reaction coordinate",
+        (area.left + area.right) / 2,
+        height - 8
+      );
+    }
+
+    function drawMorseCurve() {
+      const canvasInfo = resizeCanvas(ui.morseCanvas);
+      const context = canvasInfo.context;
+      const width = canvasInfo.width;
+      const height = canvasInfo.height;
+
+      context.fillStyle = "#070c14";
+      context.fillRect(0, 0, width, height);
+
+      const area = {
+        left: 55,
+        right: width - 20,
+        top: 22,
+        bottom: height - 43
+      };
+
+      const rMin = 0.45;
+      const rMax = 3.2;
+      const eMin = -CONFIG.De - 0.25;
+      const eMax = 3.0;
+
+      function map(r, energy) {
+        return {
+          x:
+            area.left +
+            (r - rMin) /
+            (rMax - rMin) *
+            (area.right - area.left),
+
+          y:
+            area.bottom -
+            (energy - eMin) /
+            (eMax - eMin) *
+            (area.bottom - area.top)
+        };
+      }
+
+      context.strokeStyle = "#61d4ff";
+      context.lineWidth = 3;
+      context.beginPath();
+
+      for (let i = 0; i <= 450; i++) {
+        const r = lerp(rMin, rMax, i / 450);
+
+        const energy = clamp(
+          morsePotential(r),
+          eMin,
+          eMax
+        );
+
+        const point = map(r, energy);
+
+        if (i === 0) {
+          context.moveTo(point.x, point.y);
+        } else {
+          context.lineTo(point.x, point.y);
+        }
+      }
+
+      context.stroke();
+
+      const equilibrium =
+        map(CONFIG.re, -CONFIG.De);
+
+      context.fillStyle = "#ffcc55";
+      context.beginPath();
+      context.arc(
+        equilibrium.x,
+        equilibrium.y,
+        5,
+        0,
+        2 * Math.PI
+      );
+      context.fill();
+
+      context.fillStyle = "white";
+      context.font = "12px system-ui";
+      context.fillText(
+        "rₑ = " + CONFIG.re.toFixed(4) + " Å",
+        equilibrium.x + 8,
+        equilibrium.y - 8
+      );
+
+      context.strokeStyle = "white";
+      context.beginPath();
+      context.moveTo(area.left, area.bottom);
+      context.lineTo(area.right, area.bottom);
+      context.moveTo(area.left, area.bottom);
+      context.lineTo(area.left, area.top);
+      context.stroke();
+    }
+
+    /* ============================================================
+       5. Three.js rendering
+       ============================================================ */
+
+    function threePosition(x, y, energy, offset) {
+      return new THREE.Vector3(
+        -3 + 6 * (x - CONFIG.xMin) /
+        (CONFIG.xMax - CONFIG.xMin),
+
+        clamp(
+          energy,
+          -0.2,
+          CONFIG.energyDisplayMax
+        ) * CONFIG.verticalScale +
+        (offset || 0),
+
+        3 - 6 * (y - CONFIG.yMin) /
+        (CONFIG.yMax - CONFIG.yMin)
+      );
+    }
+
+    function initializeThree() {
+      if (typeof THREE === "undefined") {
+        throw new Error(
+          "Three.js did not load. Check your internet connection."
+        );
+      }
+
+      const container = ui.threeContainer;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070c14);
+
+      const camera = new THREE.PerspectiveCamera(
+        43,
+        width / height,
+        0.1,
+        100
+      );
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true
+      });
+
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, 2)
+      );
+
+      renderer.setSize(width, height);
+      container.prepend(renderer.domElement);
+
+      scene.add(
+        new THREE.HemisphereLight(
+          0xffffff,
+          0x223344,
+          1.7
+        )
+      );
+
+      const directional =
+        new THREE.DirectionalLight(0xffffff, 1.4);
+
+      directional.position.set(4, 8, 5);
+      scene.add(directional);
+
+      const group = new THREE.Group();
+      scene.add(group);
+
+      state.three = {
+        scene: scene,
+        camera: camera,
+        renderer: renderer,
+        group: group,
+        surface: null,
+        mepLine: null,
+        saddleMarker: null,
+        sphere: null,
+        trail: null,
+        yaw: -0.7,
+        pitch: 0.62,
+        distance: 9,
+        dragging: false,
+        pointer: { x: 0, y: 0 }
+      };
+
+      buildThreeSurface();
+      buildThreeObjects();
+      installThreeControls();
+      updateThreeCamera();
+    }
+
+    function buildThreeSurface() {
+      const n = CONFIG.gridSize;
+      const positions = [];
+      const colors = [];
+      const indices = [];
+
+      for (let j = 0; j < n; j++) {
+        for (let i = 0; i < n; i++) {
+          const x = lerp(
+            CONFIG.xMin,
+            CONFIG.xMax,
+            i / (n - 1)
+          );
+
+          const y = lerp(
+            CONFIG.yMin,
+            CONFIG.yMax,
+            j / (n - 1)
+          );
+
+          const energy = potential(x, y);
+          const point = threePosition(x, y, energy, 0);
+          const color = viridis(
+            energy / CONFIG.energyDisplayMax
+          );
+
+          positions.push(point.x, point.y, point.z);
+
+          colors.push(
+            color[0] / 255,
+            color[1] / 255,
+            color[2] / 255
+          );
+        }
+      }
+
+      for (let j = 0; j < n - 1; j++) {
+        for (let i = 0; i < n - 1; i++) {
+          const a = j * n + i;
+          const b = a + 1;
+          const c = a + n;
+          const d = c + 1;
+
+          indices.push(a, c, b);
+          indices.push(b, c, d);
+        }
+      }
+
+      const geometry =
+        new THREE.BufferGeometry();
+
+      geometry.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(
+          positions,
+          3
+        )
+      );
+
+      geometry.setAttribute(
+        "color",
+        new THREE.Float32BufferAttribute(
+          colors,
+          3
+        )
+      );
+
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+
+      const material =
+        new THREE.MeshPhongMaterial({
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.87,
+          side: THREE.DoubleSide,
+          shininess: 38
+        });
+
+      state.three.surface =
+        new THREE.Mesh(geometry, material);
+
+      state.three.group.add(
+        state.three.surface
+      );
+    }
+
+    function makeCross(position) {
+      const size = 0.16;
+
+      const geometry =
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(
+            position.x - size,
+            position.y - size,
+            position.z
+          ),
+          new THREE.Vector3(
+            position.x + size,
+            position.y + size,
+            position.z
+          ),
+          new THREE.Vector3(
+            position.x - size,
+            position.y + size,
+            position.z
+          ),
+          new THREE.Vector3(
+            position.x + size,
+            position.y - size,
+            position.z
+          )
+        ]);
+
+      return new THREE.LineSegments(
+        geometry,
+        new THREE.LineBasicMaterial({
+          color: 0xffffff
+        })
+      );
+    }
+
+    function buildThreeObjects() {
+      const mepPoints = state.mep.map(function (point) {
+        return threePosition(
+          point.x,
+          point.y,
+          point.energy,
+          0.04
+        );
+      });
+
+      const mepGeometry =
+        new THREE.BufferGeometry().setFromPoints(
+          mepPoints
+        );
+
+      state.three.mepLine = new THREE.Line(
+        mepGeometry,
+        new THREE.LineDashedMaterial({
+          color: 0xff3434,
+          dashSize: 0.13,
+          gapSize: 0.09
+        })
+      );
+
+      state.three.mepLine.computeLineDistances();
+      state.three.group.add(state.three.mepLine);
+
+      const saddlePosition = threePosition(
+        state.saddle.x,
+        state.saddle.y,
+        state.saddle.energy,
+        0.08
+      );
+
+      state.three.saddleMarker =
+        makeCross(saddlePosition);
+
+      state.three.group.add(
+        state.three.saddleMarker
+      );
+
+      state.three.sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 24, 18),
+        new THREE.MeshStandardMaterial({
+          color: 0xff3028,
+          emissive: 0x330000,
+          roughness: 0.3
+        })
+      );
+
+      state.three.group.add(
+        state.three.sphere
+      );
+
+      updateThreeTrajectory();
+    }
+
+    function updateThreeTrajectory() {
+      if (!state.three.sphere) {
+        return;
+      }
+
+      state.three.sphere.position.copy(
+        threePosition(
+          state.q.x,
+          state.q.y,
+          potential(state.q.x, state.q.y),
+          0.1
+        )
+      );
+
+      if (state.three.trail) {
+        state.three.group.remove(
+          state.three.trail
+        );
+
+        state.three.trail.geometry.dispose();
+        state.three.trail.material.dispose();
+      }
+
+      if (state.trajectory.length > 1) {
+        const points =
+          state.trajectory.map(function (point) {
+            return threePosition(
+              point.x,
+              point.y,
+              point.energy,
+              0.075
+            );
+          });
+
+        state.three.trail = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(
+            points
+          ),
+          new THREE.LineBasicMaterial({
+            color: 0xff827a,
+            transparent: true,
+            opacity: 0.8
+          })
+        );
+
+        state.three.trail.visible =
+          state.showTrail;
+
+        state.three.group.add(
+          state.three.trail
+        );
+      }
+    }
+
+    function installThreeControls() {
+      const canvas =
+        state.three.renderer.domElement;
+
+      canvas.addEventListener(
+        "pointerdown",
+        function (event) {
+          state.three.dragging = true;
+
+          state.three.pointer = {
+            x: event.clientX,
+            y: event.clientY
+          };
+
+          canvas.setPointerCapture(
+            event.pointerId
+          );
+        }
+      );
+
+      canvas.addEventListener(
+        "pointermove",
+        function (event) {
+          if (!state.three.dragging) {
+            return;
+          }
+
+          const dx =
+            event.clientX -
+            state.three.pointer.x;
+
+          const dy =
+            event.clientY -
+            state.three.pointer.y;
+
+          state.three.yaw -= dx * 0.008;
+
+          state.three.pitch = clamp(
+            state.three.pitch + dy * 0.008,
+            0.08,
+            1.48
+          );
+
+          state.three.pointer = {
+            x: event.clientX,
+            y: event.clientY
+          };
+
+          updateThreeCamera();
+        }
+      );
+
+      canvas.addEventListener(
+        "pointerup",
+        function (event) {
+          state.three.dragging = false;
+
+          canvas.releasePointerCapture(
+            event.pointerId
+          );
+        }
+      );
+
+      canvas.addEventListener(
+        "wheel",
+        function (event) {
+          event.preventDefault();
+
+          state.three.distance = clamp(
+            state.three.distance *
+            Math.exp(event.deltaY * 0.001),
+            4.5,
+            18
+          );
+
+          updateThreeCamera();
+        },
+        { passive: false }
+      );
+    }
+
+    function updateThreeCamera() {
+      const three = state.three;
+      const target = new THREE.Vector3(0, 0.9, 0);
+
+      const horizontal =
+        three.distance *
+        Math.cos(three.pitch);
+
+      three.camera.position.set(
+        target.x +
+        horizontal * Math.sin(three.yaw),
+
+        target.y +
+        three.distance * Math.sin(three.pitch),
+
+        target.z +
+        horizontal * Math.cos(three.yaw)
+      );
+
+      three.camera.lookAt(target);
+    }
+
+    /* ============================================================
+       6. UI and presets
+       ============================================================ */
+
+    const PRESETS = {
+      direct: {
+        translation: 0.90,
+        level: 0,
+        sign: 1,
+        text:
+          "Direct reactive collision: translation is directed toward the saddle."
+      },
+
+      hot: {
+        translation: 0.62,
+        level: 1,
+        sign: -1,
+        text:
+          "Reactive trajectory with vibrational energy available near the crossing."
+      },
+
+      reflected: {
+        translation: 0.18,
+        level: 0,
+        sign: 1,
+        text:
+          "Low translational energy causes reflection into the reactant valley."
+      },
+
+      rattling: {
+        translation: 0.14,
+        level: 3,
+        sign: -1,
+        text:
+          "Strong vibration with weak inward translation can rattle without crossing."
+      }
+    };
+
+    function applyPreset(name) {
+      const preset = PRESETS[name];
+
+      ui.translationSlider.value =
+        preset.translation;
+
+      ui.vibrationSlider.value =
+        preset.level;
+
+      ui.presetExplanation.textContent =
+        preset.text;
+
+      updateOutputs();
+
+      initializeTrajectory({
+        translation: preset.translation,
+        level: preset.level,
+        sign: preset.sign
+      });
+
+      state.running = true;
+      ui.reactionStatus.textContent = "RUNNING";
+    }
+
+    function updateOutputs() {
+      state.speed =
+        Number(ui.speedSlider.value);
+
+      ui.speedOutput.textContent =
+        state.speed.toFixed(2) + "×";
+
+      ui.translationOutput.textContent =
+        Number(
+          ui.translationSlider.value
+        ).toFixed(2) + " eV";
+
+      ui.vibrationOutput.textContent =
+        "v = " + ui.vibrationSlider.value;
+    }
+
+    function updateDiagnostics() {
+      ui.satoMetric.textContent =
+        state.sato.toFixed(4);
+
+      ui.barrierMetric.textContent =
+        state.saddle.energy.toFixed(4) +
+        " eV";
+
+      ui.geometryMetric.textContent =
+        state.saddle.x.toFixed(3) +
+        ", " +
+        state.saddle.y.toFixed(3) +
+        " Å";
+
+      ui.gradientMetric.textContent =
+        state.saddle.gradientNorm.toExponential(2);
+
+      ui.eigen1Metric.textContent =
+        state.saddle.eigenvalues[0].toFixed(3) +
+        " eV/Å²";
+
+      ui.eigen2Metric.textContent =
+        state.saddle.eigenvalues[1].toFixed(3) +
+        " eV/Å²";
+
+      ui.totalEnergyMetric.textContent =
+        state.currentEnergy.toFixed(5) +
+        " eV";
+
+      ui.driftMetric.textContent =
+        (
+          state.energyDrift >= 0 ? "+" : ""
+        ) +
+        state.energyDrift.toExponential(2) +
+        " eV";
+
+      const absoluteDrift =
+        Math.abs(state.energyDrift);
+
+      ui.driftMetric.className =
+        "metric-value " +
+        (
+          absoluteDrift < 0.0001
+            ? "good"
+            : absoluteDrift < 0.002
+              ? "warn"
+              : "bad"
+        );
+
+      ui.barrierLabel.textContent =
+        "Eₐ ≈ " +
+        state.saddle.energy.toFixed(3) +
+        " eV";
+    }
+
+    function installUI() {
+      ui.playButton.addEventListener(
+        "click",
+        function () {
+          if (state.classified) {
+            initializeTrajectory();
+          }
+
+          state.running = true;
+          ui.reactionStatus.textContent = "RUNNING";
+        }
+      );
+
+      ui.pauseButton.addEventListener(
+        "click",
+        function () {
+          state.running = false;
+        }
+      );
+
+      ui.resetButton.addEventListener(
+        "click",
+        function () {
+          state.running = false;
+          initializeTrajectory();
+          ui.reactionStatus.textContent = "READY";
+        }
+      );
+
+      ui.speedSlider.addEventListener(
+        "input",
+        updateOutputs
+      );
+
+      ui.translationSlider.addEventListener(
+        "input",
+        function () {
+          updateOutputs();
+
+          if (!state.running) {
+            initializeTrajectory();
+          }
+        }
+      );
+
+      ui.vibrationSlider.addEventListener(
+        "input",
+        function () {
+          updateOutputs();
+
+          if (!state.running) {
+            initializeTrajectory();
+          }
+        }
+      );
+
+      ui.mepToggle.addEventListener(
+        "change",
+        function () {
+          state.showMep = ui.mepToggle.checked;
+
+          if (state.three.mepLine) {
+            state.three.mepLine.visible =
+              state.showMep;
+          }
+        }
+      );
+
+      ui.saddleToggle.addEventListener(
+        "change",
+        function () {
+          state.showSaddle =
+            ui.saddleToggle.checked;
+
+          if (state.three.saddleMarker) {
+            state.three.saddleMarker.visible =
+              state.showSaddle;
+          }
+        }
+      );
+
+      ui.contourToggle.addEventListener(
+        "change",
+        function () {
+          state.showContours =
+            ui.contourToggle.checked;
+        }
+      );
+
+      ui.trailToggle.addEventListener(
+        "change",
+        function () {
+          state.showTrail =
+            ui.trailToggle.checked;
+
+          if (state.three.trail) {
+            state.three.trail.visible =
+              state.showTrail;
+          }
+        }
+      );
+
+      document
+        .querySelectorAll("[data-preset]")
+        .forEach(function (button) {
+          button.addEventListener(
+            "click",
+            function () {
+              applyPreset(
+                button.getAttribute("data-preset")
+              );
+            }
+          );
+        });
+
+      ui.findTsButton.addEventListener(
+        "click",
+        function () {
+          state.running = false;
+
+          state.q = {
+            x: state.saddle.x,
+            y: state.saddle.y
+          };
+
+          state.v = { x: 0, y: 0 };
+
+          state.trajectory.push({
+            x: state.saddle.x,
+            y: state.saddle.y,
+            energy: state.saddle.energy
+          });
+
+          ui.reactionStatus.textContent =
+            "TRANSITION STATE FOUND";
+        }
+      );
+
+      ui.contourCanvas.addEventListener(
+        "pointermove",
+        function (event) {
+          const rectangle =
+            ui.contourCanvas.getBoundingClientRect();
+
+          const area = plotArea(
+            rectangle.width,
+            rectangle.height
+          );
+
+          const localX =
+            event.clientX - rectangle.left;
+
+          const localY =
+            event.clientY - rectangle.top;
+
+          if (
+            localX < area.left ||
+            localX > area.right ||
+            localY < area.top ||
+            localY > area.bottom
+          ) {
+            ui.tooltip.style.display = "none";
+            return;
+          }
+
+          const point =
+            canvasToPhysical(
+              localX,
+              localY,
+              area
+            );
+
+          ui.tooltip.style.display = "block";
+          ui.tooltip.style.left =
+            event.clientX + 14 + "px";
+
+          ui.tooltip.style.top =
+            event.clientY + 14 + "px";
+
+          ui.tooltip.innerHTML =
+            "r<sub>AB</sub> = " +
+            point.x.toFixed(3) +
+            " Å<br>" +
+            "r<sub>BC</sub> = " +
+            point.y.toFixed(3) +
+            " Å<br>" +
+            "E = " +
+            potential(point.x, point.y).toFixed(3) +
+            " eV";
+        }
+      );
+
+      ui.contourCanvas.addEventListener(
+        "pointerleave",
+        function () {
+          ui.tooltip.style.display = "none";
+        }
+      );
+
+      ui.contourCanvas.addEventListener(
+        "pointerdown",
+        function (event) {
+          if (!event.shiftKey) {
+            return;
+          }
+
+          const rectangle =
+            ui.contourCanvas.getBoundingClientRect();
+
+          const area = plotArea(
+            rectangle.width,
+            rectangle.height
+          );
+
+          const point = canvasToPhysical(
+            event.clientX - rectangle.left,
+            event.clientY - rectangle.top,
+            area
+          );
+
+          initializeTrajectory({
+            x: clamp(
+              point.x,
+              CONFIG.xMin,
+              CONFIG.xMax
+            ),
+            y: clamp(
+              point.y,
+              CONFIG.yMin,
+              CONFIG.yMax
+            )
+          });
+
+          state.running = true;
+        }
+      );
+
+      ui.quizButton.addEventListener(
+        "click",
+        function () {
+          if (!ui.quizPanel.hidden) {
+            ui.quizPanel.hidden = true;
+            ui.quizButton.textContent = "Quiz me";
+            return;
+          }
+
+          ui.quizPanel.hidden = false;
+          ui.quizButton.textContent = "Hide quiz";
+
+          ui.quizPanel.innerHTML = `
+            <h3>Quick quiz</h3>
+
+            <p>
+              <strong>1. What does a contour line represent?</strong>
+            </p>
+
+            <label>
+              <input type="radio" name="q1" value="wrong">
+              Equal kinetic energy
+            </label><br>
+
+            <label>
+              <input type="radio" name="q1" value="correct">
+              Equal potential energy
+            </label>
+
+            <p>
+              <strong>
+                2. Why is the transition state a saddle?
+              </strong>
+            </p>
+
+            <label>
+              <input type="radio" name="q2" value="correct">
+              It has one negative and one positive curvature
+            </label><br>
+
+            <label>
+              <input type="radio" name="q2" value="wrong">
+              It is a minimum in every direction
+            </label>
+
+            <p style="margin-top:1rem">
+              <button id="checkQuiz">Check answers</button>
+              <span id="quizResult"></span>
+            </p>
+          `;
+
+          document
+            .getElementById("checkQuiz")
+            .addEventListener(
+              "click",
+              function () {
+                const q1 = document.querySelector(
+                  'input[name="q1"]:checked'
+                );
+
+                const q2 = document.querySelector(
+                  'input[name="q2"]:checked'
+                );
+
+                const correct =
+                  q1 &&
+                  q2 &&
+                  q1.value === "correct" &&
+                  q2.value === "correct";
+
+                document.getElementById(
+                  "quizResult"
+                ).textContent = correct
+                  ? " Correct!"
+                  : " Check the PES and Hessian explanation again.";
+              }
+            );
+        }
+      );
+
+      window.addEventListener(
+        "resize",
+        resizeThree
+      );
+    }
+
+    function resizeThree() {
+      if (!state.three.renderer) {
+        return;
+      }
+
+      const width =
+        ui.threeContainer.clientWidth;
+
+      const height =
+        ui.threeContainer.clientHeight;
+
+      state.three.camera.aspect =
+        width / height;
+
+      state.three.camera.updateProjectionMatrix();
+
+      state.three.renderer.setSize(
+        width,
+        height
+      );
+    }
+
+    function safeRender(name, callback) {
+      try {
+        callback();
+      } catch (error) {
+        console.error(
+          "Rendering error in " + name + ":",
+          error
+        );
+      }
+    }
+
+    /* ============================================================
+       Animation loop
+       ============================================================ */
+
+    function animationLoop(timestamp) {
+      const frameTime = Math.min(
+        0.05,
+        (timestamp - state.lastTime) / 1000
+      );
+
+      state.lastTime = timestamp;
+
+      if (state.running) {
+        state.accumulator +=
+          frameTime * 1000 * state.speed;
+
+        let steps = 0;
+
+        while (
+          state.accumulator >= CONFIG.dt &&
+          steps < 180
+        ) {
+          integrateOneStep();
+          state.accumulator -= CONFIG.dt;
+          steps++;
+        }
+
+        updateThreeTrajectory();
+      }
+
+      safeRender(
+        "contour map",
+        drawContourMap
+      );
+
+      safeRender(
+        "molecular animation",
+        drawMolecule
+      );
+
+      safeRender(
+        "reaction profile",
+        drawProfile
+      );
+
+      safeRender(
+        "Morse curve",
+        drawMorseCurve
+      );
+
+      safeRender(
+        "diagnostics",
+        updateDiagnostics
+      );
+
+      if (
+        state.three.renderer &&
+        state.three.scene &&
+        state.three.camera
+      ) {
+        safeRender(
+          "3-D PES",
+          function () {
+            state.three.renderer.render(
+              state.three.scene,
+              state.three.camera
+            );
+          }
+        );
+      }
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    /* ============================================================
+       Startup and visible error reporting
+       ============================================================ */
+
+    function showFatalError(error) {
+      console.error(error);
+
+      if (!ui.fatalError) {
+        return;
+      }
+
+      ui.fatalError.style.display = "block";
+
+      ui.fatalError.textContent =
+        "Application error:\n" +
+        (
+          error && error.stack
+            ? error.stack
+            : String(error)
+        );
+    }
+
+    window.addEventListener(
+      "error",
+      function (event) {
+        showFatalError(
+          event.error || event.message
+        );
+      }
+    );
+
+    window.addEventListener(
+      "unhandledrejection",
+      function (event) {
+        showFatalError(event.reason);
+      }
+    );
+
+    function initializeApplication() {
+      cacheElements();
+      updateOutputs();
+
+      findSatoAndSaddle();
+      computeMEP();
+      initializeTrajectory();
+
+      initializeThree();
+      installUI();
+      updateDiagnostics();
+      resizeThree();
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    window.addEventListener(
+      "DOMContentLoaded",
+      function () {
+        try {
+          initializeApplication();
+        } catch (error) {
+          showFatalError(error);
+        }
+      }
+    );
+  </script>
+</body>
+</html>
